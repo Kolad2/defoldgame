@@ -70,6 +70,24 @@
       (throw (ex-info "Bone transform contains shear or a singular scale that a Defold GO cannot represent. Apply the armature transforms before exporting." {})))
     p))
 
+;; Rebase joint-local axes into the GO attachment frame:
+;; joint +X -> GO +X, joint +Y -> GO -Z, joint +Z -> GO +Y.
+;; World positions stay unchanged: W_go = W_joint * D, D = Rx(+90).
+;; A root therefore uses L * D; a child must use inverse(D) * L * D
+;; because its parent has also been rebased. This changes child translations
+;; and scale axes as well as rotations, and includes non-joint bridge nodes.
+(def ^:private go-basis-in-joint-space
+  (Matrix4d. (double-array [1 0 0 0, 0 0 -1 0, 0 1 0 0, 0 0 0 1])))
+(def ^:private joint-basis-in-go-space
+  (Matrix4d. (double-array [1 0 0 0, 0 0 1 0, 0 -1 0 0, 0 0 0 1])))
+
+(defn- joint-matrix->go-matrix [^Matrix4d matrix root?]
+  (doto (if root?
+          (doto (Matrix4d.) (.setIdentity))
+          (Matrix4d. ^Matrix4d joint-basis-in-go-space))
+    (.mul matrix)
+    (.mul ^Matrix4d go-basis-in-joint-space)))
+
 (defn gltf-skeleton [data]
   (let [nodes (vec (:nodes data))
         n (count nodes)
@@ -97,7 +115,7 @@
                    chain (cons i (take-while #(not= ancestor-joint %) (ancestors i)))
                    matrix (doto (Matrix4d.) (.setIdentity))]
                (doseq [index (reverse chain)] (.mul matrix ^Matrix4d (node-matrix (nodes index))))
-               (let [p (matrix-pose matrix)
+               (let [p (matrix-pose (joint-matrix->go-matrix matrix (nil? ancestor-joint)))
                      transform {:translation (:translation p) :rotation (:rotation p) :scale (:scale p)}]
                  {:name (or (:name (nodes i)) (str "bone_" i))
                   :parent (if ancestor-joint (indices ancestor-joint) -1)
@@ -111,7 +129,7 @@
                (catch Throwable e {:error (message e)}))))
 
 ;; Root transforms include non-joint ancestors (e.g. Blender's Armature).
-;; Child transforms are relative to their nearest parent joint.
+;; Child transforms are relative to their nearest parent GO, in the rebased axes.
 (defn skeleton-plan [skeleton prefix taken-ids]
   (let [bones (vec (:bones skeleton))
         ;; Preserve path separators already present in the owning GO's ID.

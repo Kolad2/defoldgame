@@ -6,6 +6,6 @@ instances {
 }
 instances {
   id: "door_area"
-  prototype: "/objects/locations/door/door_area.go"
+  prototype: "/scripts/area/area.go"
 }
 scale_along_z: 0
