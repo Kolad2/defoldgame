@@ -27,7 +27,7 @@ instances {
 }
 instances {
   id: "camera"
-  prototype: "/scripts/camera.go"
+  prototype: "/scripts/camera/camera.go"
   position {
     x: 24.0
     y: 25.6
