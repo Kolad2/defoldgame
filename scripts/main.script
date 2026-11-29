@@ -1,25 +1,10 @@
 local Game = require("scripts.game.game")
-local Location = require("scripts.world.location.location")
-local GLBHierarchy = require("scripts.tools.glb_hierarchy")
 
 function init(self)
     self.ids = collectionfactory.create("#game_factory")
     -- All spawned scripts have completed init and registered their objects.
     Game:init(self.ids)
     msg.post("@render:", "set_game_camera", { url = Game.camera.camera_url })
-    local scene_data, scene_error = sys.load_resource("/assets/locations/bar/bar.hierarchy.json")
-    assert(scene_data, scene_error)
-    local hierarchy = GLBHierarchy:from_json(scene_data)
-    local location_id = assert(self.ids[hash("/location/location")], "Game collection is missing /location/location")
-    self.location = Location:create(location_id, hierarchy)
-
-    -- Calculate initial visibility once; update explicitly when the camera changes.
-    local component = msg.url(Game.camera.camera_url)
-    local camera_go = msg.url(component.socket, component.path, nil)
-    go.update_world_transform(camera_go)
-    local rotation = go.get_world_rotation(camera_go)
-    local direction = vmath.rotate(rotation, vmath.vector3(0, 0, -1))
-    self.location:update_visibility(direction)
 end
 
 function update(self, dt)

@@ -24,10 +24,13 @@ end
 
 ---@param id hash Parent game object id.
 ---@param name string
----@return hash|nil
+---@return hash
 function GORegistry:get(id, name)
     local children = children_by_id[id]
-    return children and children[name] or nil
+    local child_id = children and children[name]
+    assert(child_id ~= nil,
+        "GORegistry: child '" .. tostring(name) .. "' is not registered for parent " .. tostring(id))
+    return child_id
 end
 
 ---Returns the registered children for iteration. Do not modify the returned table.

@@ -4,6 +4,7 @@ instances {
   prototype: "/scripts/game/game.go"
   children: "camera"
   children: "character"
+  children: "game/location"
   children: "npc_1"
 }
 instances {
@@ -39,8 +40,94 @@ instances {
     w: 0.88047624
   }
 }
-collection_instances {
-  id: "location"
-  collection: "/objects/locations/location.collection"
+instances {
+  id: "game/location"
+  prototype: "/objects/locations/location.go"
+  children: "game/doors"
+  children: "game/location/ground"
+}
+instances {
+  id: "game/location/ground"
+  prototype: "/objects/locations/ground/ground.go"
+  children: "game/location/ground_area"
+}
+instances {
+  id: "game/location/ground_area"
+  prototype: "/objects/locations/ground/ground_area.go"
+}
+instances {
+  id: "game/doors/door_1/door"
+  prototype: "/objects/locations/door/door.go"
+  children: "game/doors/door_1/door_area"
+}
+instances {
+  id: "game/doors/door_2/door"
+  prototype: "/objects/locations/door/door.go"
+  children: "game/doors/door_2/door_area"
+}
+instances {
+  id: "game/doors/door_1/door_area"
+  prototype: "/objects/locations/door/door_area.go"
+}
+instances {
+  id: "game/doors/door_2/door_area"
+  prototype: "/objects/locations/door/door_area.go"
 }
 scale_along_z: 1
+embedded_instances {
+  id: "game/doors"
+  children: "game/doors/door_1"
+  children: "game/doors/door_2"
+  data: "components {\n"
+  "  id: \"goregistry\"\n"
+  "  component: \"/scripts/tools/goregestry/goregistry.script\"\n"
+  "}\n"
+  "embedded_components {\n"
+  "  id: \"name\"\n"
+  "  type: \"goname\"\n"
+  "  data: \"{\\\"name\\\":\\\"doors\\\",\\\"display_in_tree\\\":true}\"\n"
+  "}\n"
+  ""
+}
+embedded_instances {
+  id: "game/doors/door_1"
+  children: "game/doors/door_1/door"
+  data: "components {\n"
+  "  id: \"goregistry\"\n"
+  "  component: \"/scripts/tools/goregestry/goregistry.script\"\n"
+  "}\n"
+  "embedded_components {\n"
+  "  id: \"name\"\n"
+  "  type: \"goname\"\n"
+  "  data: \"{\\\"name\\\":\\\"door_1\\\",\\\"display_in_tree\\\":true}\"\n"
+  "}\n"
+  ""
+  position {
+    x: -1.6
+    z: -5.0
+  }
+  rotation {
+    x: 1.110223E-16
+  }
+}
+embedded_instances {
+  id: "game/doors/door_2"
+  children: "game/doors/door_2/door"
+  data: "components {\n"
+  "  id: \"goregistry\"\n"
+  "  component: \"/scripts/tools/goregestry/goregistry.script\"\n"
+  "}\n"
+  "embedded_components {\n"
+  "  id: \"name\"\n"
+  "  type: \"goname\"\n"
+  "  data: \"{\\\"name\\\":\\\"door_2\\\",\\\"display_in_tree\\\":true}\"\n"
+  "}\n"
+  ""
+  position {
+    z: 2.6409335
+  }
+  rotation {
+    y: 0.70710677
+    w: 0.70710677
+  }
+}
