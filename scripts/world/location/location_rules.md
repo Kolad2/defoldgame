@@ -12,5 +12,5 @@ location.go (Location)
 │   ├── ...
 │   └── door_X.go
 │       └── door.go (Door)
-└── ground.go 
+└── ground.go (Ground)
 ```

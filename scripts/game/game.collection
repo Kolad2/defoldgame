@@ -53,7 +53,7 @@ instances {
 }
 instances {
   id: "game/location/ground_area"
-  prototype: "/objects/locations/ground/ground_area.go"
+  prototype: "/objects/locations/ground/walkable_area.go"
 }
 instances {
   id: "game/doors/door_1/door"

@@ -1,11 +1,13 @@
 local Wall = require("scripts.world.location.wall")
 local Door = require("scripts.world.location.door")
+local Ground = require("scripts.world.location.ground")
 local GORegistry = require("scripts.tools.goregestry.goregistry")
 
 ---@class Location
 ---@field id hash
 ---@field walls table<string, Wall>
 ---@field doors table<string, Door> Doors indexed by their attachment bone names.
+---@field ground Ground
 ---@field private model_url url
 local Location = {}
 Location.__index = Location
@@ -78,6 +80,7 @@ function Location:create(id, hierarchy)
     -- local available_meshes = model.get_mesh_aabb(obj.model_url)
     obj.walls = obj:init_walls(hierarchy, "room")
     obj.doors = obj:init_doors()
+    obj.ground = Ground:create(GORegistry:get(id, "ground"))
     return obj
 end
 

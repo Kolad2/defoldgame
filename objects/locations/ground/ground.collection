@@ -6,6 +6,6 @@ instances {
 }
 instances {
   id: "ground_area"
-  prototype: "/objects/locations/ground/ground_area.go"
+  prototype: "/objects/locations/ground/walkable_area.go"
 }
 scale_along_z: 0
