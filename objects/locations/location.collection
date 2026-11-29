@@ -3,6 +3,7 @@ instances {
   id: "location"
   prototype: "/objects/locations/location.go"
   children: "doors"
+  children: "location/ground"
 }
 instances {
   id: "doors/door_1/door"
@@ -22,9 +23,14 @@ instances {
   id: "doors/door_2/door_area"
   prototype: "/objects/locations/door/door_area.go"
 }
-collection_instances {
-  id: "ground"
-  collection: "/objects/locations/ground/ground.collection"
+instances {
+  id: "location/ground"
+  prototype: "/objects/locations/ground/ground.go"
+  children: "location/ground_area"
+}
+instances {
+  id: "location/ground_area"
+  prototype: "/objects/locations/ground/ground_area.go"
 }
 scale_along_z: 0
 embedded_instances {
@@ -61,10 +67,6 @@ embedded_instances {
   }
   rotation {
     x: 1.110223E-16
-  }
-  scale3 {
-    y: 1.0
-    z: 1.0
   }
 }
 embedded_instances {

@@ -1,11 +1,28 @@
 name: "game"
-collection_instances {
-  id: "location"
-  collection: "/objects/locations/location.collection"
+instances {
+  id: "game"
+  prototype: "/scripts/game/game.go"
+  children: "camera"
+  children: "character"
+  children: "npc_1"
 }
 instances {
   id: "character"
   prototype: "/objects/character.go"
+}
+instances {
+  id: "npc_1"
+  prototype: "/objects/character.go"
+  position {
+    x: -4.616545
+    z: 2.0
+  }
+  rotation {
+    x: 1.1249884E-14
+    y: -0.65026176
+    z: 9.9527E-16
+    w: 0.75971025
+  }
 }
 instances {
   id: "camera"
@@ -22,18 +39,8 @@ instances {
     w: 0.88047624
   }
 }
-instances {
-  id: "npc_1"
-  prototype: "/objects/character.go"
-  position {
-    x: -4.616545
-    z: 2.0
-  }
-  rotation {
-    x: 1.1249884E-14
-    y: -0.65026176
-    z: 9.9527E-16
-    w: 0.75971025
-  }
+collection_instances {
+  id: "location"
+  collection: "/objects/locations/location.collection"
 }
 scale_along_z: 1
