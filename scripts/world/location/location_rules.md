@@ -3,11 +3,12 @@
 Указано поле name компонента
 
 ```text
-location
-├── doors
+location.go (Location)
+├── doors.go
 │   ├── door_1
+│   │   └── door.go (Door)
 │   ├── ...
-│   └── door_X
-└── ground
-    └── ground_area
+│   └── door_X.go
+│       └── door.go (Door)
+└── ground.go
 ```
