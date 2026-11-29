@@ -32,7 +32,7 @@ end
 function BrainPlayer:_on_player_picked(hit)
     local name = go.get(msg.url(nil, hit.id, "name"), "text")
     if name == "walkable_area" then
-        -- TODO: Handle clicks on the walkable area.
+        self:set_order(OrderMovePoint:create(hit.position))
         return
     end
 end
