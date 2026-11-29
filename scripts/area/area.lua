@@ -20,13 +20,11 @@ end
 ---@return Area|nil area
 ---@return message.physics.ray_cast_response|nil hit
 function Area:find_first(from, to)
-    -- TODO: Re-enable raycast after adding a floor collider that creates the physics world.
-    -- local hit = physics.raycast(from, to, INTERACTION_GROUPS)
-    local hit = nil
+    local hit = physics.raycast(from, to, INTERACTION_GROUPS)
     if not hit then return nil end
 
     local area = self:get_by_id(hit.id)
-    if area then return area end
+    if area then return area, hit end
 
     return nil
 end
