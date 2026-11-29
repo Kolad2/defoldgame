@@ -1,11 +1,12 @@
 ---@class Camera
 local Camera = {}
-Camera.camera_url = "main:/camera#camera"
 Camera.floor_y = 0
 
 --- Return the shared camera module; no separate instance is created.
+---@param id hash Spawned camera game object id.
 ---@return Camera
-function Camera:init()
+function Camera:init(id)
+    self.camera_url = msg.url(nil, id, "camera")
     return self
 end
 

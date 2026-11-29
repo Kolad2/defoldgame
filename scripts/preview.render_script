@@ -2,6 +2,12 @@ function init(self)
     self.models = render.predicate({"model"})
 end
 
+function on_message(self, message_id, message, sender)
+    if message_id == hash("set_game_camera") then
+        self.camera_url = message.url
+    end
+end
+
 function update(self)
     local w, h = render.get_window_width(), render.get_window_height()
     if w == 0 or h == 0 then return end
@@ -9,7 +15,8 @@ function update(self)
     render.set_depth_mask(true)
     render.clear({[graphics.BUFFER_TYPE_COLOR0_BIT] = vmath.vector4(0.04, 0.05, 0.06, 1),
         [graphics.BUFFER_TYPE_DEPTH_BIT] = 1})
-    render.set_camera("main:/camera#camera")
+    if not self.camera_url then return end
+    render.set_camera(self.camera_url)
     render.enable_state(graphics.STATE_DEPTH_TEST)
     render.set_depth_func(graphics.COMPARE_FUNC_LEQUAL)
     render.disable_state(graphics.STATE_CULL_FACE)

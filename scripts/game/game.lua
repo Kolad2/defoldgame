@@ -11,17 +11,18 @@ local set = require("scripts.tools.set")
 ---@field units set<Character>
 local Game = {}
 
-function Game:init()
-    self.camera = Camera:init()
+---@param ids table<hash, hash> IDs returned by collectionfactory.create.
+function Game:init(ids)
+    self.camera = Camera:init(assert(ids[hash("/camera")], "Game collection is missing /camera"))
     self.input = GameInput:create(self)
     self.units = set()
 
 
-    local id = go.get_id("/character")
+    local id = assert(ids[hash("/character")], "Game collection is missing /character")
     local brain = self.input:create_brain()
     self.char = Character:create(id, brain)
 
-    id = go.get_id("/npc_1")
+    id = assert(ids[hash("/npc_1")], "Game collection is missing /npc_1")
     brain = BrainAI:create()
     local unit = Character:create(id, brain)
     brain:set_order(OrderPatrol:create(go.get_position(id), vmath.vector3(-2, 0, 2)))

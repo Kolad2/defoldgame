@@ -29,7 +29,7 @@ embedded_components {
   ""
 }
 embedded_components {
-  id: "doorway_area"
+  id: "name"
   type: "goname"
   data: "{\"name\":\"doorway_area\",\"display_in_tree\":true}"
 }
