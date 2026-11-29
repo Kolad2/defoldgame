@@ -4,7 +4,7 @@ instances {
   prototype: "/scripts/game/game.go"
   children: "camera"
   children: "character"
-  children: "game/location"
+  children: "game/world"
   children: "npc_1"
 }
 instances {
@@ -39,6 +39,11 @@ instances {
     z: 0.11591689
     w: 0.88047624
   }
+}
+instances {
+  id: "game/world"
+  prototype: "/scripts/world/world.go"
+  children: "game/location"
 }
 instances {
   id: "game/location"
