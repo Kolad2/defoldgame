@@ -16,8 +16,8 @@ function BrainPlayer:create(input)
     obj.input.clicked:subscribe(function(x, y)
         obj:_on_game_input_ground(x, y)
     end)
-    obj.input.picked:subscribe(function(area)
-        obj:_on_player_picked(area)
+    obj.input.picked:subscribe(function(hit)
+        obj:_on_player_picked(hit)
     end)
     return obj
 end
@@ -28,9 +28,12 @@ function BrainPlayer:_on_game_input_ground(x, y)
     self:set_order(OrderMovePoint:create(vmath.vector3(x, 0, y)))
 end
 
----@param area Area
-function BrainPlayer:_on_player_picked(area)
-    assert(area.parent, "Picked Area has no parent: " .. tostring(area.id))
-    getmetatable(area.parent)
+---@param hit message.physics.ray_cast_response
+function BrainPlayer:_on_player_picked(hit)
+    local name = go.get(msg.url(nil, hit.id, "name"), "text")
+    if name == "walkable_area" then
+        -- TODO: Handle clicks on the walkable area.
+        return
+    end
 end
 return BrainPlayer

@@ -17,16 +17,10 @@ end
 
 ---@param from vector3 Ray start in world coordinates.
 ---@param to vector3 Ray end in world coordinates.
----@return Area|nil area
----@return message.physics.ray_cast_response|nil hit
+---@return message.physics.ray_cast_response|nil
 function Area:find_first(from, to)
     local hit = physics.raycast(from, to, INTERACTION_GROUPS)
-    if not hit then return nil end
-
-    local area = self:get_by_id(hit.id)
-    if area then return area, hit end
-
-    return nil
+    return hit
 end
 
 ---@param id hash

@@ -6,7 +6,7 @@ local TOUCH = hash("touch")
 ---@class GameInput
 --- Click subscribers receive (x, y) on the floor: world X and Z respectively.
 ---@field clicked Observer
----@field picked Observer Emits the picked Area and raycast hit.
+---@field picked Observer Emits the raycast hit.
 ---@field private game Game
 local GameInput = {}
 GameInput.__index = GameInput
@@ -30,7 +30,6 @@ end
 
 ---@param screen_x number
 ---@param screen_y number
----@return Area|nil area
 ---@return message.physics.ray_cast_response|nil hit
 function GameInput:pick(screen_x, screen_y)
     local cam = msg.url(self.game.camera.camera_url)
@@ -50,16 +49,16 @@ function GameInput:on_input(action_id, action)
     if action_id ~= TOUCH or not action.pressed then return end
     if action.screen_x == nil or action.screen_y == nil then return end
 
-    local area, hit = self:pick(action.screen_x, action.screen_y)
-    if area then
-        self.picked:emit(area, hit)
+    local hit = self:pick(action.screen_x, action.screen_y)
+    if hit then
+        self.picked:emit(hit)
         return
     end
-
-    local point = self.game.camera.to_world(action.screen_x, action.screen_y)
-    if point then
-        self.clicked:emit(point.x, point.z)
-    end
+    --
+    --local point = self.game.camera.to_world(action.screen_x, action.screen_y)
+    --if point then
+    --    self.clicked:emit(point.x, point.z)
+    --end
 end
 
 return GameInput
