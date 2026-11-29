@@ -1,10 +1,10 @@
 local Observer = require("scripts.tools.observer")
-local DoorArea = require("scripts.world.location.door_area")
+local Area = require("scripts.area.area")
 local GORegistry = require("scripts.tools.goregestry.goregistry")
 
 ---@class Door
 ---@field id hash Door game object id.
----@field area DoorArea
+---@field area Area
 ---@field clicked Observer
 local Door = {}
 Door.__index = Door
@@ -16,7 +16,8 @@ function Door:create(id)
     ---@type Door
     local obj = setmetatable({}, self)
     obj.id = id
-    obj.area = DoorArea:create(GORegistry:get(id, "doorway_area"), obj)
+    obj.area = Area:create(GORegistry:get(id, "doorway_area"))
+    obj.area.parent = obj
     obj.clicked = Observer:create()
     return obj
 end
