@@ -14,6 +14,13 @@ function World:create_movement_controller()
     return MovementController:create(self)
 end
 
+---@param from vector3 World position.
+---@param to vector3 World position.
+---@return vector3[] Empty if no path was found.
+function World:find_path(from, to)
+    return self.location:find_path(from, to)
+end
+
 ---@param id hash
 ---@return World
 function World:create(id)

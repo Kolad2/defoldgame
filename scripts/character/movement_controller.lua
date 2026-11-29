@@ -15,13 +15,33 @@ local MovementController = {}
 MovementController.__index = MovementController
 MovementController.ARRIVAL_DISTANCE = 0.001
 
---- Replace the route with a copy of the supplied points on the XZ floor.
+--- Replace the route with a copy of the supplied world positions.
 ---@param points vector3[]
 function MovementController:set_path(points)
     self:stop()
     for i, point in ipairs(points) do
-        self.path[i] = vmath.vector3(point.x, 0, point.z)
+        self.path[i] = vmath.vector3(point)
     end
+end
+
+--- Build a navigation route through the requested world positions.
+---@param targets vector3[]
+---@return boolean found
+function MovementController:move_through(targets)
+    self:stop()
+    go.update_world_transform(self.unit.id)
+    local from = go.get_world_position(self.unit.id)
+    local path = {}
+    for _, target in ipairs(targets) do
+        local segment = self.world:find_path(from, target)
+        if #segment == 0 then return false end
+        for _, point in ipairs(segment) do
+            path[#path + 1] = point
+        end
+        from = segment[#segment]
+    end
+    self:set_path(path)
+    return #path > 0
 end
 
 --- Cancel movement without emitting path_completed.
@@ -35,8 +55,8 @@ end
 function MovementController:update(dt)
     if #self.path == 0 then return false end
 
-    local position = go.get_position(self.unit.id)
-    position.y = 0
+    go.update_world_transform(self.unit.id)
+    local position = go.get_world_position(self.unit.id)
     local remaining = math.max(0, self.unit.speed) * math.max(0, dt)
     local moved = false
     local direction = nil
@@ -68,9 +88,13 @@ function MovementController:update(dt)
         end
     end
 
-    go.set_position(position, self.unit.id)
-    if direction then
-        go.set_rotation(vmath.quat_rotation_y(math.atan2(-direction.x, -direction.z)), self.unit.id)
+    local parent = go.get_parent(self.unit.id)
+    local local_position = parent and go.world_to_local_position(position, parent) or position
+    go.set_position(local_position, self.unit.id)
+    if direction and direction.x * direction.x + direction.z * direction.z > 0.000001 then
+        local rotation = vmath.quat_rotation_y(math.atan2(-direction.x, -direction.z))
+        if parent then rotation = vmath.conj(go.get_world_rotation(parent)) * rotation end
+        go.set_rotation(rotation, self.unit.id)
     end
 
     if self.point_index > #self.path then

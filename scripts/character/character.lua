@@ -24,11 +24,10 @@ function Character:_on_new_order(order)
 
     if order and getmetatable(order) == OrderMovePoint then
         ---@cast order OrderMovePoint
-        -- A future pathfinder can supply the route here instead of one point.
-        self.movement_controller:set_path({ order.target_point })
+        self.movement_controller:move_through({ order.target_point })
     elseif order and getmetatable(order) == OrderPatrol then
         ---@cast order OrderPatrol
-        self.movement_controller:set_path({ order.from_point, order.target_point })
+        self.movement_controller:move_through({ order.from_point, order.target_point })
     end
 end
 
@@ -37,7 +36,7 @@ function Character:_on_path_completed()
     local order = self.brain.order
     if order and getmetatable(order) == OrderPatrol then
         ---@cast order OrderPatrol
-        self.movement_controller:set_path({ order.from_point, order.target_point })
+        self.movement_controller:move_through({ order.from_point, order.target_point })
     elseif order and getmetatable(order) == OrderMovePoint then
         self.brain.order = nil
     end

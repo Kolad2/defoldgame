@@ -1,1 +1,9 @@
 script: "/scripts/preview.render_script"
+materials {
+  name: "navmesh"
+  material: "/extensions/detour/resources/navmesh.material"
+}
+materials {
+  name: "navmesh_xray"
+  material: "/extensions/detour/resources/navmesh_xray.material"
+}

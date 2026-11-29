@@ -6,6 +6,7 @@
 location.go (Location)
 ├── name.goname
 ├── room.model
+├── navmesh.navmesh
 ├── doors.go
 │   ├── door_1
 │   │   └── door.go (Door)

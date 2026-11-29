@@ -93,6 +93,11 @@ all lines use the selected tint rather than upstream's per-primitive colors.
 
 ## Runtime component
 
+EmmyLua declarations are in `../annotations/detour.lua`. Add
+`extensions/detour/annotations` to `workspace.library` in `.emmyrc.json`
+if your editor does not index the extension folder automatically.
+The declarations describe the native global `detour`; do not `require` them.
+
 Building produces an `NVM2` `.navmeshc` containing the complete source mesh,
 all display properties and material dependencies. The game component loads
 it through Detour and owns a query/filter/crowd for each component instance.

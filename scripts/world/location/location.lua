@@ -9,6 +9,7 @@ local GORegistry = require("scripts.tools.goregestry.goregistry")
 ---@field doors table<string, Door> Doors indexed by their attachment bone names.
 ---@field ground Ground
 ---@field private model_url url
+---@field private navmesh_url url
 local Location = {}
 Location.__index = Location
 
@@ -43,6 +44,19 @@ function Location:init_doors()
     return doors
 end
 
+---@param from vector3 World position.
+---@param to vector3 World position.
+---@return vector3[] Empty if no path was found.
+function Location:find_path(from, to)
+    go.update_world_transform(self.id)
+    local query = detour.get(self.navmesh_url)
+    local path = {}
+    for i, point in ipairs(query:find_path(from, to)) do
+        path[i] = point.position
+    end
+    return path
+end
+
 
 --- Show far walls and any corners adjacent to a visible wall.
 ---@param camera_direction vector3 Direction FROM the camera INTO the scene.
@@ -70,13 +84,13 @@ end
 
 ---@param id hash
 ---@param hierarchy GLBHierarchy
----@param component string|nil Model component id; defaults to "room".
 ---@return Location
 function Location:create(id, hierarchy)
     ---@type Location
     local obj = setmetatable({}, self)
     obj.id = id
     obj.model_url = msg.url(nil, id, "room")
+    obj.navmesh_url = msg.url(nil, id, "navmesh")
     -- local available_meshes = model.get_mesh_aabb(obj.model_url)
     obj.walls = obj:init_walls(hierarchy, "room")
     obj.doors = obj:init_doors()
