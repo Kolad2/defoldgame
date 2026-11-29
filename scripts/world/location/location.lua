@@ -1,12 +1,11 @@
 local Wall = require("scripts.world.location.wall")
--- Area meshes were removed from bar.glb; door bones are reserved for future use.
--- local Door = require("scripts.world.location.door")
--- local DoorArea = require("scripts.world.location.door_area")
+local Door = require("scripts.world.location.door")
+local GORegistry = require("scripts.tools.goregestry.goregistry")
 
 ---@class Location
 ---@field id hash
 ---@field walls table<string, Wall>
----@field doors table<Door>
+---@field doors table<string, Door> Doors indexed by their attachment bone names.
 ---@field private model_url url
 local Location = {}
 Location.__index = Location
@@ -31,22 +30,14 @@ end
 
 
 ---@private
----@param hierarchy GLBHierarchy
----@param component string
----@return table<Door>
-function Location:init_doors(hierarchy, component)
+---@return table<string, Door>
+function Location:init_doors()
     local doors = {}
-    --local door_id = go.get_id("/location/door/door")
-    --if not go.exists(door_id) then return doors end
-    --
-    --local area_mesh = hash("area")
-    --if available_meshes[area_mesh] ~= nil then
-    --    model.set_mesh_enabled(self.model_url, area_mesh, false)
-    --end
-    --
-    --local area = DoorArea:create(go.get_id("/location/door/door_area"))
-    --self.door = Door:create(self, "door_1", area)
-    ---area.door = self.door
+    local doors_id = GORegistry:get(self.id, "doors")
+    for name, bone_id in pairs(GORegistry:get_children(doors_id) or {}) do
+        local door_id = GORegistry:get(bone_id, "door")
+        doors[name] = Door:create(door_id)
+    end
     return doors
 end
 
@@ -87,7 +78,7 @@ function Location:create(id, hierarchy, component)
     obj.model_url = msg.url(nil, id, component)
     -- local available_meshes = model.get_mesh_aabb(obj.model_url)
     obj.walls = obj:init_walls(hierarchy, component)
-    obj.doors = obj:init_doors(hierarchy, component)
+    obj.doors = obj:init_doors()
     return obj
 end
 

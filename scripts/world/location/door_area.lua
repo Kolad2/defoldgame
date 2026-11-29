@@ -17,6 +17,7 @@ function DoorArea:create(id, door)
     ---@type DoorArea
     local obj = Area.create(self, id)
     obj.door = door
+    obj.parent = door
     return obj
 end
 
