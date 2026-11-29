@@ -1,6 +1,6 @@
-local Wall = require("scripts.world.location.wall")
-local Door = require("scripts.world.location.door")
-local Ground = require("scripts.world.location.ground")
+local Wall = require("scripts.world.location.wall.wall")
+local Door = require("scripts.world.location.door.door")
+local Ground = require("scripts.world.location.ground.ground")
 local GORegistry = require("scripts.tools.goregestry.goregistry")
 
 ---@class Location
