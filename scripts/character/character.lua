@@ -1,6 +1,5 @@
 require("scripts.character.brain.order.order")
 local AnimationPlayer = require("scripts.character.animation_player")
-local MovementController = require("scripts.character.movement_controller")
 
 ---@class Character
 ---@field id hash
@@ -46,14 +45,16 @@ end
 
 ---@param id hash
 ---@param brain Brain
+---@param movement_controller MovementController
 ---@return Character
-function Character:create(id, brain)
+function Character:create(id, brain, movement_controller)
     local obj = setmetatable({}, self)
     obj.id = id
     obj.brain = brain
     obj.speed = 1.0
     obj.animation_player = AnimationPlayer:create(id)
-    obj.movement_controller = MovementController:create(obj)
+    obj.movement_controller = movement_controller
+    obj.movement_controller:attach(obj)
     obj.movement_controller.path_completed:subscribe(function()
         obj:_on_path_completed()
     end)

@@ -6,6 +6,7 @@
 local Observer = require("scripts.tools.observer")
 
 ---@class MovementController
+---@field world World
 ---@field private unit Character
 ---@field private path vector3[]
 ---@field private point_index integer
@@ -80,10 +81,16 @@ function MovementController:update(dt)
 end
 
 ---@param unit Character
+function MovementController:attach(unit)
+    assert(self.unit == nil, "MovementController already has a character")
+    self.unit = unit
+end
+
+---@param world World
 ---@return MovementController
-function MovementController:create(unit)
+function MovementController:create(world)
     local obj = setmetatable({}, self)
-    obj.unit = unit
+    obj.world = world
     obj.path_completed = Observer:create()
     obj:stop()
     return obj
