@@ -6,6 +6,7 @@ local INTERACTION_GROUPS = { hash("interaction") }
 ---@class Area
 ---@field parent any
 ---@field id hash Game object containing the area's collision object.
+---@field private collisionobject_url url
 local Area = {}
 Area.__index = Area
 
@@ -30,9 +31,18 @@ function Area:create(id)
     ---@type Area
     local obj = setmetatable({}, self)
     obj.id = id
+    obj.collisionobject_url = msg.url(nil, id, "collisionobject")
     obj.parent = nil
     registry:set(id, obj)
     return obj
+end
+
+function Area:disable()
+    msg.post(self.collisionobject_url, "disable")
+end
+
+function Area:enable()
+    msg.post(self.collisionobject_url, "enable")
 end
 
 return Area

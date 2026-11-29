@@ -1,5 +1,5 @@
 components {
-  id: "ground_area_collisionobject"
+  id: "collisionobject"
   component: "/objects/locations/ground/ground_area.collisionobject"
 }
 components {
