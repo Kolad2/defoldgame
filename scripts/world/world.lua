@@ -1,12 +1,18 @@
 local Location = require("scripts.world.location.location")
 local GLBHierarchy = require("scripts.tools.glb_hierarchy")
 local GORegistry = require("scripts.tools.goregestry.goregistry")
+local MovementController = require("scripts.character.movement_controller")
 
 ---@class World
 ---@field id hash
 ---@field location Location
 local World = {}
 World.__index = World
+
+---@return MovementController
+function World:create_movement_controller()
+    return MovementController:create(self)
+end
 
 ---@param id hash
 ---@return World

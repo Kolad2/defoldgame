@@ -1,6 +1,5 @@
 local GameInput = require("scripts.game_input.game_input")
 local Character = require("scripts.character.character")
-local MovementController = require("scripts.character.movement_controller")
 local BrainAI = require("scripts.character.brain.brain_ai")
 local Camera = require("scripts.camera.camera")
 local World = require("scripts.world.world")
@@ -27,11 +26,11 @@ function Game:init(ids)
 
     local id = assert(ids[hash("/character")], "Game collection is missing /character")
     local brain = self.input:create_brain()
-    self.char = Character:create(id, brain, MovementController:create(self.world))
+    self.char = Character:create(id, brain, self.world:create_movement_controller())
 
     id = assert(ids[hash("/npc_1")], "Game collection is missing /npc_1")
     brain = BrainAI:create()
-    local unit = Character:create(id, brain, MovementController:create(self.world))
+    local unit = Character:create(id, brain, self.world:create_movement_controller())
     brain:set_order(OrderPatrol:create(go.get_position(id), vmath.vector3(-2, 0, 2)))
 
     self.units:add(self.char)
