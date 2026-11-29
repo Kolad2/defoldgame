@@ -70,14 +70,13 @@ end
 ---@param hierarchy GLBHierarchy
 ---@param component string|nil Model component id; defaults to "room".
 ---@return Location
-function Location:create(id, hierarchy, component)
-    component = component or "room"
+function Location:create(id, hierarchy)
     ---@type Location
     local obj = setmetatable({}, self)
     obj.id = id
-    obj.model_url = msg.url(nil, id, component)
+    obj.model_url = msg.url(nil, id, "room")
     -- local available_meshes = model.get_mesh_aabb(obj.model_url)
-    obj.walls = obj:init_walls(hierarchy, component)
+    obj.walls = obj:init_walls(hierarchy, "room")
     obj.doors = obj:init_doors()
     return obj
 end
