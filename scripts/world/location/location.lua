@@ -33,6 +33,7 @@ end
 ---@private
 ---@param hierarchy GLBHierarchy
 ---@param component string
+---@return table<Door>
 function Location:init_doors(hierarchy, component)
     local doors = {}
     --local door_id = go.get_id("/location/door/door")
