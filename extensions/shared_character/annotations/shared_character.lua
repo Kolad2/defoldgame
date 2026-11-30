@@ -7,10 +7,13 @@
 ---@class shared_character.Stats
 ---@field rig_instances integer Number of animation rigs; always 1 per character.
 ---@field bones integer Number of bones in the character skeleton.
----@field clothing_count integer Number of equipped clothing items (0 or 1).
+---@field part_count integer Number of attached model parts, including the body if present.
+---@field draws integer Total number of part draw entries.
+---@field parts table<string, integer> Draw entry count for each attached part ID.
+---@field clothing_count integer Legacy counter: number of parts whose ID is not "body".
 ---@field pose_version integer Pose update counter.
----@field body_draws integer Number of body draw entries.
----@field clothing_draws integer Number of clothing draw entries.
+---@field body_draws integer Legacy counter: draw entries of the part named "body".
+---@field clothing_draws integer Legacy counter: draw entries of all other parts.
 ---@field cursor number Normalized animation cursor.
 
 ---@class defold_api.shared_character
@@ -19,7 +22,7 @@ shared_character = {}
 --- Play an animation on the character's shared skeleton, looping forward.
 --- Raises an error if the animation cannot be played.
 ---@param component string|hash|url Shared Character component URL, for example "#model".
----@param animation string|hash Animation ID from the character model.
+---@param animation string|hash Animation ID from the Source model.
 ---@param blend_duration number|nil Blend duration in seconds; defaults to 0.
 ---@param playback_rate number|nil Playback speed multiplier; defaults to 1.
 function shared_character.play(component, animation, blend_duration, playback_rate) end
@@ -34,11 +37,26 @@ function shared_character.set_playback_rate(component, playback_rate) end
 ---@param cursor number Normalized position (0 to 1).
 function shared_character.set_cursor(component, cursor) end
 
---- Equip clothing that uses the character's existing skeleton and pose.
---- The compiled resource must be included in the build and have a compatible skeleton.
---- Omit model or pass nil to remove clothing. Failed replacement keeps the previous item.
+--- Add or replace a model part using the Source skeleton and current pose.
+--- Validates bone IDs, parent hierarchy, bind matrices and supported mesh format.
+--- Omit model or pass nil to remove the part. Failed replacement keeps the previous part.
+--- The compiled model must be included in the build. Source geometry is not attached automatically.
 ---@param component string|hash|url Shared Character component URL.
----@param slot "upper" Currently supported clothing slot.
+---@param id string Unique part ID containing letters, digits, underscores or hyphens (e.g. "body", "upper", "shoes").
+---@param model string|nil Compiled .modelc resource path.
+function shared_character.set_part(component, id, model) end
+
+--- Check whether a model can be attached to this Source, without modifying any part.
+--- Missing resources or incompatible models return false and an explanation.
+---@param component string|hash|url Shared Character component URL.
+---@param model string Compiled .modelc resource path; must be included in the build.
+---@return boolean compatible
+---@return string|nil reason Error explanation, or nil when compatible.
+function shared_character.check_part(component, model) end
+
+--- Compatibility alias for set_part. New code should use set_part.
+---@param component string|hash|url Shared Character component URL.
+---@param slot string Part ID; no longer limited to "upper".
 ---@param model string|nil Compiled .modelc path, for example "/assets/models/clothing/top/top.modelc".
 function shared_character.set_clothing(component, slot, model) end
 

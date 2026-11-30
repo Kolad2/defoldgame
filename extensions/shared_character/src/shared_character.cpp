@@ -13,18 +13,24 @@
 #include <gameobject/gameobject_ddf.h>
 #include <algorithm>
 #include <cmath>
+#include <map>
 #include <string>
 #include <vector>
 
 namespace {
 const uint32_t MAX_BONES=128;
+struct PartResource {
+    std::string id, path;
+    dmGameSystem::ModelResource* model;
+    PartResource():model(0) {}
+};
 struct Resource {
     dmResource::HFactory factory;
-    dmGameSystem::ModelResource* body;
-    dmGameSystem::ModelResource* top;
+    dmGameSystem::ModelResource* source;
+    std::vector<PartResource> parts;
     dmGameSystem::MaterialResource* material;
-    std::string animation, top_path;
-    Resource():body(0),top(0),material(0) {}
+    std::string animation;
+    Resource():source(0),material(0) {}
 };
 struct Context {
     dmRender::HRenderContext render;
@@ -45,7 +51,7 @@ struct Component {
     dmGameObject::HInstance owner;
     dmVMath::Matrix4 local;
     dmRig::HRigInstance rig;
-    Part body, top;
+    std::map<std::string,Part> parts;
     bool enabled, added;
     uint32_t pose_version;
     Component():resource(0),rig(0),enabled(true),added(false),pose_version(0) {}
@@ -55,42 +61,64 @@ struct World {
     std::vector<Component*> components;
 };
 
-bool Decode(const void* data,uint32_t size,std::string& body,std::string& top,std::string& animation,std::string& material) {
+bool ValidPartId(const std::string& id) {
+    if(id.empty()) return false;
+    for(char ch:id) if(!((ch>='a'&&ch<='z')||(ch>='A'&&ch<='Z')||(ch>='0'&&ch<='9')||ch=='_'||ch=='-')) return false;
+    return true;
+}
+bool Decode(const void* data,uint32_t size,std::string& source,std::vector<PartResource>& parts,std::string& animation,std::string& material) {
     dmGameObjectDDF::PrototypeDesc* envelope=0;
     if(dmDDF::LoadMessage(data,size,&envelope)!=dmDDF::RESULT_OK) return false;
     for(uint32_t i=0;i<envelope->m_Components.m_Count;++i) {
         auto& entry=envelope->m_Components[i];
-        if(!strcmp(entry.m_Id,"body")) {
-            body=entry.m_Component;
+        if(!strcmp(entry.m_Id,"source")) {
+            source=entry.m_Component;
             for(uint32_t j=0;j<entry.m_Properties.m_Count;++j)
                 if(!strcmp(entry.m_Properties[j].m_Id,"animation")) animation=entry.m_Properties[j].m_Value;
-        } else if(!strcmp(entry.m_Id,"upper")) top=entry.m_Component;
-        else if(!strcmp(entry.m_Id,"material")) material=entry.m_Component;
+        } else if(!strcmp(entry.m_Id,"material")) material=entry.m_Component;
+        else if(!strncmp(entry.m_Id,"part:",5)) {
+            PartResource part; part.id=entry.m_Id+5; part.path=entry.m_Component;
+            bool duplicate=false;
+            for(const auto& previous:parts) if(previous.id==part.id) duplicate=true;
+            if(!ValidPartId(part.id)||part.path.empty()||duplicate) { dmDDF::FreeMessage(envelope); return false; }
+            parts.push_back(part);
+        }
     }
     dmDDF::FreeMessage(envelope);
-    return !body.empty()&&!material.empty();
+    return !source.empty()&&!material.empty();
 }
 void ReleaseResource(dmResource::HFactory factory,Resource* r) {
-    if(r->body) dmResource::Release(factory,r->body);
-    if(r->top) dmResource::Release(factory,r->top);
+    if(r->source) dmResource::Release(factory,r->source);
+    for(auto& part:r->parts) if(part.model) dmResource::Release(factory,part.model);
     if(r->material) dmResource::Release(factory,r->material);
     delete r;
 }
 dmResource::Result Preload(const dmResource::ResourcePreloadParams* p) {
-    std::string body,top,animation,material;
-    if(!Decode(p->m_Buffer,p->m_BufferSize,body,top,animation,material)) return dmResource::RESULT_FORMAT_ERROR;
-    dmResource::PreloadHint(p->m_HintInfo,body.c_str());
-    if(!top.empty()) dmResource::PreloadHint(p->m_HintInfo,top.c_str());
+    std::string source,animation,material; std::vector<PartResource> parts;
+    if(!Decode(p->m_Buffer,p->m_BufferSize,source,parts,animation,material)) return dmResource::RESULT_FORMAT_ERROR;
+    dmResource::PreloadHint(p->m_HintInfo,source.c_str());
+    for(const auto& part:parts) dmResource::PreloadHint(p->m_HintInfo,part.path.c_str());
     dmResource::PreloadHint(p->m_HintInfo,material.c_str());
     return dmResource::RESULT_OK;
 }
+bool ValidateSource(dmGameSystem::ModelResource* source,std::string& error);
+bool ValidatePart(dmGameSystem::ModelResource* source,dmGameSystem::ModelResource* model,std::vector<uint32_t>& mapping,std::string& error);
 dmResource::Result ResourceCreate(const dmResource::ResourceCreateParams* p) {
-    Resource* r=new Resource; r->factory=p->m_Factory; std::string body,material;
-    if(!Decode(p->m_Buffer,p->m_BufferSize,body,r->top_path,r->animation,material)) { delete r; return dmResource::RESULT_FORMAT_ERROR; }
-    dmResource::Result result=dmResource::Get(p->m_Factory,body.c_str(),(void**)&r->body);
-    if(result==dmResource::RESULT_OK && !r->top_path.empty()) result=dmResource::Get(p->m_Factory,r->top_path.c_str(),(void**)&r->top);
+    Resource* r=new Resource; r->factory=p->m_Factory; std::string source,material,error;
+    if(!Decode(p->m_Buffer,p->m_BufferSize,source,r->parts,r->animation,material)) { delete r; return dmResource::RESULT_FORMAT_ERROR; }
+    dmResource::Result result=dmResource::Get(p->m_Factory,source.c_str(),(void**)&r->source);
+    if(result==dmResource::RESULT_OK && !ValidateSource(r->source,error)) result=dmResource::RESULT_FORMAT_ERROR;
+    for(auto& part:r->parts) {
+        if(result!=dmResource::RESULT_OK) break;
+        result=dmResource::Get(p->m_Factory,part.path.c_str(),(void**)&part.model);
+        std::vector<uint32_t> mapping;
+        if(result==dmResource::RESULT_OK && !ValidatePart(r->source,part.model,mapping,error)) {
+            error="Part '"+part.id+"' ("+part.path+"): "+error;
+            result=dmResource::RESULT_FORMAT_ERROR;
+        }
+    }
     if(result==dmResource::RESULT_OK) result=dmResource::Get(p->m_Factory,material.c_str(),(void**)&r->material);
-    if(result!=dmResource::RESULT_OK) { dmLogError("SharedCharacter resource dependency failed (%d)",result); ReleaseResource(p->m_Factory,r); return result; }
+    if(result!=dmResource::RESULT_OK) { dmLogError("SharedCharacter resource failed (%d): %s",result,error.c_str()); ReleaseResource(p->m_Factory,r); return result; }
     dmResource::SetResource(p->m_Resource,r); return dmResource::RESULT_OK;
 }
 dmResource::Result ResourceDestroy(const dmResource::ResourceDestroyParams* p) {
@@ -105,34 +133,56 @@ void ClearPart(Component* c,Part& part) {
     if(part.owned && part.model) dmResource::Release(c->factory,part.model);
     part.model=0; part.constants=0; part.owned=false; part.bone_map.clear(); part.draws.clear();
 }
+void ClearParts(Component* c) {
+    for(auto& item:c->parts) ClearPart(c,item.second);
+    c->parts.clear();
+}
 bool SameMatrix(const dmVMath::Matrix4& a,const dmVMath::Matrix4& b) {
     for(int i=0;i<4;++i) for(int j=0;j<4;++j)
-        if(std::fabs(a.getElem(i,j)-b.getElem(i,j))>0.0001f) return false;
+        if(!std::isfinite(a.getElem(i,j))||!std::isfinite(b.getElem(i,j))||std::fabs(a.getElem(i,j)-b.getElem(i,j))>0.0001f) return false;
     return true;
 }
-bool SetupPart(Component* c,Part& part,dmGameSystem::ModelResource* model,Context* context,std::string& error) {
+bool ValidateSource(dmGameSystem::ModelResource* source,std::string& error) {
+    auto* scene=source->m_RigScene;
+    if(!scene||!scene->m_SkeletonRes||!scene->m_MeshSetRes||!scene->m_SkeletonRes->m_Skeleton->m_Bones.m_Count) {
+        error="Source must contain a skeleton and bind pose"; return false;
+    }
+    if(scene->m_BindPose.Size()!=scene->m_SkeletonRes->m_Skeleton->m_Bones.m_Count) {
+        error="Source bind pose does not match its skeleton"; return false;
+    }
+    return true;
+}
+bool ValidatePart(dmGameSystem::ModelResource* source,dmGameSystem::ModelResource* model,std::vector<uint32_t>& mapping,std::string& error) {
     using namespace dmGameSystem;
-    RigSceneResource* master=c->resource->body->m_RigScene;
+    RigSceneResource* master=source->m_RigScene;
     RigSceneResource* scene=model->m_RigScene;
-    if(!master->m_SkeletonRes || !scene->m_SkeletonRes) { error="Both body and clothing require a skeleton resource"; return false; }
+    if(!scene||!scene->m_SkeletonRes||!scene->m_MeshSetRes) { error="Part requires a skinned model with a skeleton"; return false; }
+    auto& mb=master->m_SkeletonRes->m_Skeleton->m_Bones;
+    auto& ob=scene->m_SkeletonRes->m_Skeleton->m_Bones;
+    if(scene->m_BindPose.Size()!=ob.m_Count) { error="Part bind pose does not match its skeleton"; return false; }
+    // Check the full part hierarchy, including ancestors with no direct vertex weights.
+    for(uint32_t own=0;own<ob.m_Count;++own) {
+        const char* name=(ob[own].m_Name&&ob[own].m_Name[0])?ob[own].m_Name:dmHashReverseSafe64(ob[own].m_Id);
+        uint32_t* matched=master->m_SkeletonRes->m_BoneIndices.Get(ob[own].m_Id);
+        if(!matched) { error="Part bone '"+std::string(name)+"' is missing from Source"; return false; }
+        if(!SameMatrix(master->m_BindPose[*matched].m_ModelToLocal,scene->m_BindPose[own].m_ModelToLocal)) {
+            error="Part bind pose differs from Source at bone '"+std::string(name)+"'"; return false;
+        }
+        uint32_t mp=master->m_BindPose[*matched].m_ParentIndex,op=scene->m_BindPose[own].m_ParentIndex;
+        if((mp<mb.m_Count)!=(op<ob.m_Count)||(mp<mb.m_Count&&mb[mp].m_Id!=ob[op].m_Id)) {
+            error="Part bone hierarchy differs from Source at bone '"+std::string(name)+"'"; return false;
+        }
+    }
     const auto& bones=scene->m_MeshSetRes->m_MeshSet->m_BoneList;
     if(!bones.m_Count || bones.m_Count>MAX_BONES) { error="Supported bone palette size is 1..128"; return false; }
-    std::vector<uint32_t> mapping;
+    mapping.clear();
     for(uint32_t i=0;i<bones.m_Count;++i) {
         uint32_t* master_index=master->m_SkeletonRes->m_BoneIndices.Get(bones[i]);
         uint32_t* own_index=scene->m_SkeletonRes->m_BoneIndices.Get(bones[i]);
-        if(!master_index || !own_index) { error="Clothing bone is missing from character skeleton"; return false; }
-        if(!SameMatrix(master->m_BindPose[*master_index].m_ModelToLocal,scene->m_BindPose[*own_index].m_ModelToLocal)) {
-            error="Clothing bind pose differs from character; export both from the same Blender armature"; return false;
-        }
-        uint32_t mp=master->m_BindPose[*master_index].m_ParentIndex,op=scene->m_BindPose[*own_index].m_ParentIndex;
-        auto& mb=master->m_SkeletonRes->m_Skeleton->m_Bones;
-        auto& ob=scene->m_SkeletonRes->m_Skeleton->m_Bones;
-        if((mp<mb.m_Count)!=(op<ob.m_Count) || (mp<mb.m_Count && mb[mp].m_Id!=ob[op].m_Id)) {
-            error="Clothing bone hierarchy differs from character"; return false;
-        }
+        if(!master_index||!own_index) { error="Part palette references a missing skeleton bone"; return false; }
         mapping.push_back(*master_index);
     }
+    if(!model->m_Meshes.Size()) { error="Part model has no meshes"; return false; }
     for(uint32_t i=0;i<model->m_Meshes.Size();++i) {
         const MeshInfo& mesh=model->m_Meshes[i];
         if(mesh.m_Buffers->m_RigModelVertexFormat!=RIG_MODEL_VERTEX_FORMAT_SKINNED ||
@@ -140,6 +190,12 @@ bool SetupPart(Component* c,Part& part,dmGameSystem::ModelResource* model,Contex
             error="SharedCharacter currently requires skinned triangle meshes without morph targets"; return false;
         }
     }
+    return true;
+}
+bool SetupPart(Component* c,Part& part,dmGameSystem::ModelResource* model,Context* context,std::string& error) {
+    using namespace dmGameSystem;
+    std::vector<uint32_t> mapping;
+    if(!ValidatePart(c->resource->source,model,mapping,error)) return false;
     part.model=model; part.bone_map.swap(mapping); part.constants=dmRender::NewNamedConstantBuffer();
     part.draws.resize(model->m_Meshes.Size());
     for(uint32_t i=0;i<model->m_Meshes.Size();++i) {
@@ -177,10 +233,12 @@ dmGameObject::CreateResult Create(const dmGameObject::ComponentCreateParams& p) 
     dmTransform::Transform local; local.SetTranslation(dmVMath::Vector3(p.m_Position)); local.SetRotation(p.m_Rotation); local.SetScale(p.m_Scale);
     c->local=dmTransform::ToMatrix4(local); std::string error;
     Context* context=(Context*)p.m_Context;
-    if(!SetupPart(c,c->body,c->resource->body,context,error) || (c->resource->top && !SetupPart(c,c->top,c->resource->top,context,error))) {
-        dmLogError("SharedCharacter: %s",error.c_str()); ClearPart(c,c->top); ClearPart(c,c->body); delete c; return dmGameObject::CREATE_RESULT_UNKNOWN_ERROR;
+    for(const auto& part:c->resource->parts) {
+        if(!SetupPart(c,c->parts[part.id],part.model,context,error)) {
+            dmLogError("SharedCharacter part '%s': %s",part.id.c_str(),error.c_str()); ClearParts(c); delete c; return dmGameObject::CREATE_RESULT_UNKNOWN_ERROR;
+        }
     }
-    auto* scene=c->resource->body->m_RigScene;
+    auto* scene=c->resource->source->m_RigScene;
     dmRig::InstanceCreateParams params={};
     params.m_BindPose=&scene->m_BindPose; params.m_Skeleton=scene->m_SkeletonRes->m_Skeleton;
     params.m_BoneIndices=&scene->m_SkeletonRes->m_BoneIndices;
@@ -190,7 +248,7 @@ dmGameObject::CreateResult Create(const dmGameObject::ComponentCreateParams& p) 
     params.m_ForceAnimatePose=true;
     World* world=(World*)p.m_World;
     if(dmRig::InstanceCreate(world->rig_context,params,&c->rig)!=dmRig::RESULT_OK) {
-        ClearPart(c,c->top); ClearPart(c,c->body); delete c; return dmGameObject::CREATE_RESULT_UNKNOWN_ERROR;
+        ClearParts(c); delete c; return dmGameObject::CREATE_RESULT_UNKNOWN_ERROR;
     }
     dmRig::SetEnabled(c->rig,false);
     world->components.push_back(c); *p.m_UserData=(uintptr_t)c; return dmGameObject::CREATE_RESULT_OK;
@@ -198,7 +256,7 @@ dmGameObject::CreateResult Create(const dmGameObject::ComponentCreateParams& p) 
 dmGameObject::CreateResult Destroy(const dmGameObject::ComponentDestroyParams& p) {
     Component* c=(Component*)*p.m_UserData; World* world=(World*)p.m_World;
     world->components.erase(std::find(world->components.begin(),world->components.end(),c));
-    dmRig::InstanceDestroy(world->rig_context,c->rig); ClearPart(c,c->body); ClearPart(c,c->top); delete c;
+    dmRig::InstanceDestroy(world->rig_context,c->rig); ClearParts(c); delete c;
     return dmGameObject::CREATE_RESULT_OK;
 }
 dmGameObject::CreateResult AddToUpdate(const dmGameObject::ComponentAddToUpdateParams& p) {
@@ -227,7 +285,7 @@ void DrawPart(Component* c,Part& part,Context* context,dmRender::HRenderListDisp
     for(uint32_t i=0;i<part.bone_map.size();++i) {
         uint32_t bone=part.bone_map[i];
         // Compute from the shared world pose; no second animation instance exists.
-        dmVMath::Matrix4 matrix=dmTransform::ToMatrix4((*pose)[bone].m_World)*c->resource->body->m_RigScene->m_BindPose[bone].m_ModelToLocal;
+        dmVMath::Matrix4 matrix=dmTransform::ToMatrix4((*pose)[bone].m_World)*c->resource->source->m_RigScene->m_BindPose[bone].m_ModelToLocal;
         for(uint32_t j=0;j<4;++j) palette[i*4+j]=matrix.getCol(j);
     }
     dmRender::SetNamedConstant(part.constants,dmHashString64("bones"),palette,(uint32_t)part.bone_map.size()*4);
@@ -246,7 +304,7 @@ dmGameObject::UpdateResult Render(const dmGameObject::ComponentsRenderParams& p)
     Context* context=(Context*)p.m_Context;
     auto dispatch=dmRender::RenderListMakeDispatch(context->render,Dispatch,0);
     for(Component* c:((World*)p.m_World)->components) if(c->enabled&&c->added) {
-        DrawPart(c,c->body,context,dispatch); DrawPart(c,c->top,context,dispatch);
+        for(auto& part:c->parts) DrawPart(c,part.second,context,dispatch);
     }
     return dmGameObject::UPDATE_RESULT_OK;
 }
@@ -284,20 +342,47 @@ int Play(lua_State* L) {
 }
 int Rate(lua_State* L) { dmRig::SetPlaybackRate(Check(L)->rig,(float)luaL_checknumber(L,2)); return 0; }
 int Cursor(lua_State* L) { dmRig::SetCursor(Check(L)->rig,(float)luaL_checknumber(L,2),true); return 0; }
-int Clothing(lua_State* L) {
-    Component* c=Check(L);
-    if(strcmp(luaL_checkstring(L,2),"upper")) return luaL_error(L,"SharedCharacter: supported slot is 'upper'");
-    if(lua_isnoneornil(L,3)) { ClearPart(c,c->top); return 0; }
-    const char* path=luaL_checkstring(L,3); dmGameSystem::ModelResource* model=0;
+bool LoadPart(Component* c,const char* path,dmGameSystem::ModelResource** model,std::string& error) {
     std::string compiled(path);
-    if(compiled.size()<7 || compiled.substr(compiled.size()-7)!=".modelc") return luaL_error(L,"Expected a compiled .modelc resource path");
-    if(dmResource::Get(c->factory,path,(void**)&model)!=dmResource::RESULT_OK) return luaL_error(L,"Cannot load clothing: %s",path);
-    Part candidate; std::string error;
-    if(!SetupPart(c,candidate,model,g_Context,error)) { dmResource::Release(c->factory,model); return luaL_error(L,"%s",error.c_str()); }
-    candidate.owned=true; ClearPart(c,c->top); std::swap(c->top,candidate); return 0;
+    if(compiled.size()<7||compiled.substr(compiled.size()-7)!=".modelc") { error="Expected a compiled .modelc resource path"; return false; }
+    if(dmResource::Get(c->factory,path,(void**)model)!=dmResource::RESULT_OK) { error="Cannot load part: "+compiled; return false; }
+    return true;
+}
+int SetPart(lua_State* L) {
+    Component* c=Check(L);
+    const char* id=luaL_checkstring(L,2);
+    if(!ValidPartId(id)) return luaL_error(L,"Part ID must contain only letters, digits, '_' or '-' and must not be empty");
+    if(lua_isnoneornil(L,3)) {
+        auto found=c->parts.find(id);
+        if(found!=c->parts.end()) { ClearPart(c,found->second); c->parts.erase(found); }
+        return 0;
+    }
+    const char* path=luaL_checkstring(L,3);
+    // Leave C++ scopes before lua_error (LuaJIT uses longjmp on Windows).
+    bool ok=false;
+    {
+        dmGameSystem::ModelResource* model=0; Part candidate; std::string error;
+        if(LoadPart(c,path,&model,error)) {
+            if(SetupPart(c,candidate,model,g_Context,error)) {
+                candidate.owned=true;
+                Part& destination=c->parts[id]; ClearPart(c,destination); std::swap(destination,candidate); ok=true;
+            } else dmResource::Release(c->factory,model);
+        }
+        if(!ok) lua_pushfstring(L,"SharedCharacter part '%s': %s",id,error.c_str());
+    }
+    return ok?0:lua_error(L);
+}
+int CheckPart(lua_State* L) {
+    Component* c=Check(L); const char* path=luaL_checkstring(L,2);
+    dmGameSystem::ModelResource* model=0; std::string error; std::vector<uint32_t> mapping;
+    bool ok=LoadPart(c,path,&model,error);
+    if(ok) { ok=ValidatePart(c->resource->source,model,mapping,error); dmResource::Release(c->factory,model); }
+    lua_pushboolean(L,ok);
+    if(ok) lua_pushnil(L); else lua_pushstring(L,error.c_str());
+    return 2;
 }
 int Bone(lua_State* L) {
-    Component* c=Check(L); auto* index=c->resource->body->m_RigScene->m_SkeletonRes->m_BoneIndices.Get(dmScript::CheckHashOrString(L,2));
+    Component* c=Check(L); auto* index=c->resource->source->m_RigScene->m_SkeletonRes->m_BoneIndices.Get(dmScript::CheckHashOrString(L,2));
     if(!index) return luaL_error(L,"Unknown character bone");
     dmVMath::Matrix4 transform=dmTransform::ToMatrix4((*dmRig::GetPose(c->rig))[*index].m_World);
     if(lua_toboolean(L,3)) transform=dmGameObject::GetWorldMatrix(c->owner)*c->local*transform;
@@ -305,12 +390,20 @@ int Bone(lua_State* L) {
 }
 int Stats(lua_State* L) {
     Component* c=Check(L); lua_newtable(L);
-    const char* names[]={"rig_instances","bones","clothing_count","pose_version","body_draws","clothing_draws","cursor"};
-    double values[]={1.,double(dmRig::GetBoneCount(c->rig)),c->top.model?1.:0.,double(c->pose_version),double(c->body.draws.size()),double(c->top.draws.size()),dmRig::GetCursor(c->rig,true)};
-    for(int i=0;i<7;++i) { lua_pushnumber(L,values[i]); lua_setfield(L,-2,names[i]); }
+    uint32_t draws=0,body_draws=0;
+    lua_newtable(L);
+    for(const auto& part:c->parts) {
+        uint32_t count=(uint32_t)part.second.draws.size(); draws+=count;
+        if(part.first=="body") body_draws=count;
+        lua_pushnumber(L,count); lua_setfield(L,-2,part.first.c_str());
+    }
+    lua_setfield(L,-2,"parts");
+    const char* names[]={"rig_instances","bones","part_count","pose_version","draws","cursor","body_draws","clothing_draws","clothing_count"};
+    double values[]={1.,double(dmRig::GetBoneCount(c->rig)),double(c->parts.size()),double(c->pose_version),double(draws),dmRig::GetCursor(c->rig,true),double(body_draws),double(draws-body_draws),double(c->parts.size()-c->parts.count("body"))};
+    for(int i=0;i<9;++i) { lua_pushnumber(L,values[i]); lua_setfield(L,-2,names[i]); }
     return 1;
 }
-const luaL_reg METHODS[]={{"play",Play},{"set_playback_rate",Rate},{"set_cursor",Cursor},{"set_clothing",Clothing},{"get_bone",Bone},{"get_stats",Stats},{0,0}};
+const luaL_reg METHODS[]={{"play",Play},{"set_playback_rate",Rate},{"set_cursor",Cursor},{"set_part",SetPart},{"check_part",CheckPart},{"set_clothing",SetPart},{"get_bone",Bone},{"get_stats",Stats},{0,0}};
 dmExtension::Result Initialize(dmExtension::Params* p) { luaL_register(p->m_L,"shared_character",METHODS); lua_pop(p->m_L,1); return dmExtension::RESULT_OK; }
 }
 DM_DECLARE_RESOURCE_TYPE(SharedCharacterResource,"sharedcharacterc",RegisterResource,0);

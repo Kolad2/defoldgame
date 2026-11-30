@@ -1,4 +1,4 @@
 components {
- id: "model"
- component: "/assets/models/characters/person_female/person_female.sharedcharacter"
+  id: "model"
+  component: "/objects/person_female.sharedcharacter"
 }
