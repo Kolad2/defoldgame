@@ -6,9 +6,9 @@
 
 ## Ресурсы персонажа
 
-- `assets/characters/person_female/person_female.glb` — тело, глаза и волосы без топа,
+- `assets/models/characters/person_female/person_female.glb` — тело, глаза и волосы без топа,
   один скелет из 65 костей, один клип `Mixamo | Catwalk Walk Forward`.
-- `assets/clothing/top/top.glb` — только `Top_CT25_151`, веса и исходная привязка;
+- `assets/models/clothing/top/top.glb` — только `Top_CT25_151`, веса и исходная привязка;
   анимационных клипов нет.
 - В каждой папке находятся `.model` и извлечённые текстуры. Модели можно отдельно
   просматривать штатным редактором Defold.
@@ -34,7 +34,7 @@ shared_character.set_cursor(character, 0.35) -- доля длины клипа, 
 -- Снять топ; состояние анимации персонажа сохраняется.
 shared_character.set_clothing(character, "upper", nil)
 -- Надеть топ. Ошибка загрузки/совместимости сохраняет прежнюю одежду.
-shared_character.set_clothing(character, "upper", "/assets/clothing/top/top.modelc")
+shared_character.set_clothing(character, "upper", "/assets/models/clothing/top/top.modelc")
 
 local model_space = shared_character.get_bone(character, "hand_r")
 local world_space = shared_character.get_bone(character, "hand_r", true)

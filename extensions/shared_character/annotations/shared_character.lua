@@ -39,7 +39,7 @@ function shared_character.set_cursor(component, cursor) end
 --- Omit model or pass nil to remove clothing. Failed replacement keeps the previous item.
 ---@param component string|hash|url Shared Character component URL.
 ---@param slot "upper" Currently supported clothing slot.
----@param model string|nil Compiled .modelc path, for example "/assets/clothing/top/top.modelc".
+---@param model string|nil Compiled .modelc path, for example "/assets/models/clothing/top/top.modelc".
 function shared_character.set_clothing(component, slot, model) end
 
 --- Get a bone's current pose transform without creating a bone game object.
