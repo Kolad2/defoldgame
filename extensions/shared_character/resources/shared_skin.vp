@@ -1,0 +1,34 @@
+#version 140
+in highp vec4 position;
+in mediump vec2 texcoord0;
+in mediump vec3 normal;
+in highp vec4 bone_weights;
+in highp vec4 bone_indices;
+out highp vec4 var_position;
+out mediump vec3 var_normal;
+out mediump vec2 var_texcoord0;
+out mediump vec4 var_light;
+uniform vs_uniforms {
+    highp mat4 mtx_worldview;
+    highp mat4 mtx_view;
+    highp mat4 mtx_proj;
+    highp mat4 mtx_normal;
+    mediump vec4 light;
+    highp vec4 bones[512];
+};
+mat4 bone_matrix(float index) {
+    int i = int(index) * 4;
+    return mat4(bones[i], bones[i+1], bones[i+2], bones[i+3]);
+}
+void main() {
+    mat4 skin = bone_matrix(bone_indices.x) * bone_weights.x
+              + bone_matrix(bone_indices.y) * bone_weights.y
+              + bone_matrix(bone_indices.z) * bone_weights.z
+              + bone_matrix(bone_indices.w) * bone_weights.w;
+    vec4 p = mtx_worldview * skin * vec4(position.xyz, 1.0);
+    var_position = p;
+    var_normal = normalize((mtx_normal * skin * vec4(normal, 0.0)).xyz);
+    var_texcoord0 = texcoord0;
+    var_light = mtx_view * vec4(light.xyz, 1.0);
+    gl_Position = mtx_proj * p;
+}
