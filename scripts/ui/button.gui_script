@@ -1,33 +1,33 @@
 local druid = require("druid.druid")
 
-local HOVER_SCALE = 0.94
 local HOVER_TIME = 0.12
 
--- Insets in the original 256x256 images, ordered left/top/right/bottom.
-local BORDERS = vmath.vector4(48, 48, 48, 48)
--- Fixed artwork density: 48 source pixels occupy 24 GUI units at any size.
-local TEXTURE_SCALE = 0.5
-local SOURCE_WIDTH, SOURCE_HEIGHT = 256, 256
-local MIN_WIDTH = (BORDERS.x + BORDERS.z) * TEXTURE_SCALE + 1
-local MIN_HEIGHT = (BORDERS.y + BORDERS.w) * TEXTURE_SCALE + 1
+local function minimum_size(node)
+    -- Read artwork settings from the material assigned to this node.
+    local borders = gui.get(node, "frame_borders")
+    local density = math.max(gui.get(node, "frame_density").x, 0.001)
+    return (borders.x + borders.z) * density + 1,
+        (borders.y + borders.w) * density + 1
+end
 
 local function sync_frame(frame)
     local size = gui.get_size(frame.node)
+    local min_width, min_height = minimum_size(frame.node)
     -- Never squeeze the corners when a requested size is too small.
-    if size.x < MIN_WIDTH or size.y < MIN_HEIGHT then
-        size.x = math.max(size.x, MIN_WIDTH)
-        size.y = math.max(size.y, MIN_HEIGHT)
+    if size.x < min_width or size.y < min_height then
+        size.x = math.max(size.x, min_width)
+        size.y = math.max(size.y, min_height)
         gui.set_size(frame.node, size)
     end
-    if frame.width ~= size.x or frame.height ~= size.y then
-        gui.set(frame.node, "frame_size", vmath.vector4(size.x, size.y, SOURCE_WIDTH, SOURCE_HEIGHT))
-        frame.width, frame.height = size.x, size.y
+    local frame_size = gui.get(frame.node, "frame_size")
+    if frame_size.x ~= size.x or frame_size.y ~= size.y then
+        -- Preserve the source image dimensions (Z/W) from the material.
+        frame_size.x, frame_size.y = size.x, size.y
+        gui.set(frame.node, "frame_size", frame_size)
     end
 end
 
 local function setup_frame(node)
-    gui.set(node, "frame_borders", BORDERS)
-    gui.set(node, "frame_density", vmath.vector4(TEXTURE_SCALE, 0, 0, 0))
     local frame = { node = node }
     sync_frame(frame)
     return frame
@@ -35,8 +35,14 @@ end
 
 local function animate_center(button, node)
     local hovered = button.hover:is_mouse_hovered() or button.hover:is_hovered()
-    local size = button.rest_size * (hovered and HOVER_SCALE or 1)
-    size.x, size.y = math.max(size.x, MIN_WIDTH), math.max(size.y, MIN_HEIGHT)
+    local settings = gui.get(node, "hover_scale")
+    local size = vmath.vector3(button.rest_size)
+    if hovered then
+        size.x = size.x * math.max(0, math.min(settings.x, 1))
+        size.y = size.y * math.max(0, math.min(settings.y, 1))
+    end
+    local min_width, min_height = minimum_size(node)
+    size.x, size.y = math.max(size.x, min_width), math.max(size.y, min_height)
     size.z = button.rest_size.z
     button.resize_from = gui.get_size(node)
     button.resize_to = size

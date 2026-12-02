@@ -11,8 +11,10 @@ uniform fs_uniforms
     highp vec4 frame_size;
     // Source-image insets: left, top, right, bottom.
     highp vec4 frame_borders;
-    // GUI units per source pixel. Independent of destination size.
+    // X: GUI units per source pixel, independent of destination size.
     highp vec4 frame_density;
+    // Width/height ratios read by the GUI script to animate the center size.
+    highp vec4 hover_scale;
 };
 
 // Ren'Py Frame(tile=True): fixed end caps, repeating middle, clipped last tile.
