@@ -24,11 +24,17 @@ materials {
   name: "inner_shadow"
   material: "/scripts/ui/inner_shadow.material"
 }
+layers { name: "backing" }
 layers { name: "center" }
 layers { name: "shadow" }
 layers { name: "frame" }
+layers { name: "glow" }
 layers { name: "text" }
 adjust_reference: ADJUST_REFERENCE_PARENT
+materials {
+  name: "button_glow"
+  material: "/scripts/ui/button_glow.material"
+}
 max_nodes: 16
 nodes {
   position { x: 480.0 y: 52.0 }
@@ -40,6 +46,18 @@ nodes {
   layer: "frame"
   yanchor: YANCHOR_BOTTOM
   size_mode: SIZE_MODE_MANUAL
+}
+nodes {
+  size { x: 144.0 y: 56.0 }
+  color { x: 0.0 y: 0.0 z: 0.0 w: 1.0 }
+  type: TYPE_BOX
+  id: "backing"
+  parent: "button"
+  texture: "center/idle"
+  material: "tiled_frame"
+  layer: "backing"
+  size_mode: SIZE_MODE_MANUAL
+  inherit_alpha: true
 }
 nodes {
   size { x: 144.0 y: 56.0 }
@@ -72,5 +90,17 @@ nodes {
   id: "label"
   parent: "button"
   layer: "text"
+  inherit_alpha: true
+}
+nodes {
+  size { x: 144.0 y: 56.0 }
+  type: TYPE_BOX
+  id: "glow"
+  parent: "button"
+  texture: "inner_sdf/idle"
+  material: "button_glow"
+  layer: "glow"
+  blend_mode: BLEND_MODE_ADD
+  size_mode: SIZE_MODE_MANUAL
   inherit_alpha: true
 }

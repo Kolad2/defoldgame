@@ -1,6 +1,6 @@
 local druid = require("druid.druid")
 
-local HOVER_TIME = 0.12
+local PRESS_TIME = 0.12
 
 local function minimum_size(node)
     -- Read artwork settings from the material assigned to this node.
@@ -33,11 +33,10 @@ local function setup_frame(node)
     return frame
 end
 
-local function animate_center(button, node)
-    local hovered = button.hover:is_mouse_hovered() or button.hover:is_hovered()
-    local settings = gui.get(node, "hover_scale")
+local function animate_center(button, node, pressed)
+    local settings = gui.get(node, "press_scale")
     local size = vmath.vector3(button.rest_size)
-    if hovered then
+    if pressed then
         size.x = size.x * math.max(0, math.min(settings.x, 1))
         size.y = size.y * math.max(0, math.min(settings.y, 1))
     end
@@ -48,7 +47,7 @@ local function animate_center(button, node)
     button.resize_to = size
     button.resize_elapsed = 0
     button.shadow_from = button.shadow_value or 0
-    button.shadow_to = hovered and 1 or 0
+    button.shadow_to = pressed and 1 or 0
 end
 
 local function sync_shadow(self)
@@ -57,8 +56,40 @@ local function sync_shadow(self)
     gui.set(self.shadow, "frame_size", gui.get(self.frame.node, "frame_size"))
     gui.set(self.shadow, "frame_density", gui.get(self.frame.node, "frame_density"))
     gui.set(self.shadow, "shadow_progress", vmath.vector4(self.button.shadow_value, 0, 0, 0))
-    -- Avoid the blur draw entirely when the button is idle.
     gui.set_enabled(self.shadow, self.button.shadow_value > 0)
+    -- Independent additive light above the surface; the shadow stays unchanged.
+    gui.set_size(self.glow, gui.get_size(self.frame.node))
+    gui.set(self.glow, "frame_size", gui.get(self.frame.node, "frame_size"))
+    gui.set(self.glow, "frame_density", gui.get(self.frame.node, "frame_density"))
+    gui.set(self.glow, "glow_progress", vmath.vector4(self.glow_value, 0, 0, 0))
+    gui.set_enabled(self.glow, self.glow_value > 0)
+    -- A stationary black silhouette closes gaps around the shrinking center.
+    gui.set_size(self.backing, gui.get_size(self.frame.node))
+    gui.set(self.backing, "frame_size", gui.get(self.frame.node, "frame_size"))
+    gui.set(self.backing, "frame_borders", gui.get(self.frame.node, "frame_borders"))
+    gui.set(self.backing, "frame_density", gui.get(self.frame.node, "frame_density"))
+end
+
+local function set_glow_target(self, target)
+    if self.glow_target == target then return end
+    local timing = gui.get(self.glow, "glow_timing")
+    self.glow_from = self.glow_value
+    self.glow_target = target
+    self.glow_elapsed = 0
+    self.glow_duration = math.max(target > self.glow_value and timing.x or timing.y, 0)
+end
+
+local function sync_interaction_state(self)
+    local button = self.button
+    local enabled = button:is_enabled() and gui.is_enabled(button.node, true)
+    local hovered = enabled and (button.hover:is_mouse_hovered() or button.hover:is_hovered())
+    local pressed = hovered and button.can_action
+    local state = pressed and "pressed" or hovered and "hover" or "normal"
+    if self.visual_state ~= state then
+        self.visual_state = state
+        animate_center(button, self.center.node, pressed)
+        set_glow_target(self, state == "hover" and 1 or 0)
+    end
 end
 
 local function setup_mask_uv(node)
@@ -76,11 +107,8 @@ local function setup_mask_uv(node)
 end
 
 local BUTTON_STYLE = {
-    button = {
-        on_mouse_hover = animate_center,
-        on_hover = animate_center,
-        on_click = animate_center,
-    },
+    -- Visual state is resolved after Druid has processed all hover/press events.
+    button = {},
 }
 
 local function on_button_click(self)
@@ -91,8 +119,11 @@ end
 function init(self)
     self.frame = setup_frame(gui.get_node("button"))
     self.center = setup_frame(gui.get_node("center"))
+    self.backing = gui.get_node("backing")
     self.shadow = gui.get_node("inner_shadow")
     setup_mask_uv(self.shadow)
+    self.glow = gui.get_node("glow")
+    setup_mask_uv(self.glow)
     self.druid = druid.new(self, BUTTON_STYLE)
     self.clicked = false
     self.label = self.druid:new_text("label")
@@ -100,6 +131,8 @@ function init(self)
     self.button = self.druid:new_button("button", on_button_click, nil, "center")
     self.button.rest_size = gui.get_size(self.center.node)
     self.button.shadow_value = 0
+    self.glow_value, self.glow_target = 0, 0
+    self.visual_state = "normal"
     sync_shadow(self)
     -- main.script acquires UI input after the game so clicks are consumed first.
 end
@@ -110,11 +143,19 @@ end
 
 function update(self, dt)
     self.druid:update(dt)
+    sync_interaction_state(self)
+    if self.glow_elapsed then
+        self.glow_elapsed = math.min(self.glow_elapsed + dt, self.glow_duration)
+        local t = self.glow_duration > 0 and self.glow_elapsed / self.glow_duration or 1
+        local eased = t * t * (3 - 2 * t)
+        self.glow_value = self.glow_from + (self.glow_target - self.glow_from) * eased
+        if t >= 1 then self.glow_elapsed = nil end
+    end
     -- Update geometry and shader together. gui.animate runs after GUI update,
     -- which would otherwise leave frame_size one frame behind the visible size.
     if self.button.resize_to then
-        self.button.resize_elapsed = math.min(self.button.resize_elapsed + dt, HOVER_TIME)
-        local t = HOVER_TIME > 0 and self.button.resize_elapsed / HOVER_TIME or 1
+        self.button.resize_elapsed = math.min(self.button.resize_elapsed + dt, PRESS_TIME)
+        local t = PRESS_TIME > 0 and self.button.resize_elapsed / PRESS_TIME or 1
         local eased = math.sin(t * math.pi * 0.5)
         gui.set_size(self.center.node, vmath.lerp(eased, self.button.resize_from, self.button.resize_to))
         self.button.shadow_value = self.button.shadow_from
@@ -131,5 +172,7 @@ function on_message(self, message_id, message, sender)
 end
 
 function on_input(self, action_id, action)
-    return self.druid:on_input(action_id, action)
+    local consumed = self.druid:on_input(action_id, action)
+    sync_interaction_state(self)
+    return consumed
 end
