@@ -1,0 +1,96 @@
+local druid = require("druid.druid")
+
+local HOVER_SCALE = 0.94
+local HOVER_TIME = 0.12
+
+-- Insets in the original 256x256 images, ordered left/top/right/bottom.
+local BORDERS = vmath.vector4(48, 48, 48, 48)
+-- Fixed artwork density: 48 source pixels occupy 24 GUI units at any size.
+local TEXTURE_SCALE = 0.5
+local SOURCE_WIDTH, SOURCE_HEIGHT = 256, 256
+local MIN_WIDTH = (BORDERS.x + BORDERS.z) * TEXTURE_SCALE + 1
+local MIN_HEIGHT = (BORDERS.y + BORDERS.w) * TEXTURE_SCALE + 1
+
+local function sync_frame(frame)
+    local size = gui.get_size(frame.node)
+    -- Never squeeze the corners when a requested size is too small.
+    if size.x < MIN_WIDTH or size.y < MIN_HEIGHT then
+        size.x = math.max(size.x, MIN_WIDTH)
+        size.y = math.max(size.y, MIN_HEIGHT)
+        gui.set_size(frame.node, size)
+    end
+    if frame.width ~= size.x or frame.height ~= size.y then
+        gui.set(frame.node, "frame_size", vmath.vector4(size.x, size.y, SOURCE_WIDTH, SOURCE_HEIGHT))
+        frame.width, frame.height = size.x, size.y
+    end
+end
+
+local function setup_frame(node)
+    gui.set(node, "frame_borders", BORDERS)
+    gui.set(node, "frame_density", vmath.vector4(TEXTURE_SCALE, 0, 0, 0))
+    local frame = { node = node }
+    sync_frame(frame)
+    return frame
+end
+
+local function animate_center(button, node)
+    local hovered = button.hover:is_mouse_hovered() or button.hover:is_hovered()
+    local size = button.rest_size * (hovered and HOVER_SCALE or 1)
+    size.x, size.y = math.max(size.x, MIN_WIDTH), math.max(size.y, MIN_HEIGHT)
+    size.z = button.rest_size.z
+    button.resize_from = gui.get_size(node)
+    button.resize_to = size
+    button.resize_elapsed = 0
+end
+
+local BUTTON_STYLE = {
+    button = {
+        on_mouse_hover = animate_center,
+        on_hover = animate_center,
+        on_click = animate_center,
+    },
+}
+
+local function on_button_click(self)
+    self.clicked = not self.clicked
+    self.label:set_text(self.clicked and "Clicked!" or "Example")
+end
+
+function init(self)
+    self.frame = setup_frame(gui.get_node("button"))
+    self.center = setup_frame(gui.get_node("center"))
+    self.druid = druid.new(self, BUTTON_STYLE)
+    self.clicked = false
+    self.label = self.druid:new_text("label")
+    -- Input stays on the fixed gold frame; only the dark center is animated.
+    self.button = self.druid:new_button("button", on_button_click, nil, "center")
+    self.button.rest_size = gui.get_size(self.center.node)
+    -- main.script acquires UI input after the game so clicks are consumed first.
+end
+
+function final(self)
+    self.druid:final()
+end
+
+function update(self, dt)
+    self.druid:update(dt)
+    -- Update geometry and shader together. gui.animate runs after GUI update,
+    -- which would otherwise leave frame_size one frame behind the visible size.
+    if self.button.resize_to then
+        self.button.resize_elapsed = math.min(self.button.resize_elapsed + dt, HOVER_TIME)
+        local t = HOVER_TIME > 0 and self.button.resize_elapsed / HOVER_TIME or 1
+        local eased = math.sin(t * math.pi * 0.5)
+        gui.set_size(self.center.node, vmath.lerp(eased, self.button.resize_from, self.button.resize_to))
+        if t >= 1 then self.button.resize_to = nil end
+    end
+    sync_frame(self.frame)
+    sync_frame(self.center)
+end
+
+function on_message(self, message_id, message, sender)
+    self.druid:on_message(message_id, message, sender)
+end
+
+function on_input(self, action_id, action)
+    return self.druid:on_input(action_id, action)
+end

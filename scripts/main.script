@@ -4,6 +4,7 @@ function init(self)
     self.ids = collectionfactory.create("#game_factory")
     -- All spawned scripts have completed init and registered their objects.
     Game:init(self.ids)
+    msg.post("/ui", "acquire_input_focus")
     msg.post("@render:", "set_game_camera", { url = Game.camera.camera_url })
 end
 

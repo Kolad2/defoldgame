@@ -1,5 +1,6 @@
 function init(self)
     self.models = render.predicate({"model"})
+    self.gui = render.predicate({"gui"})
 end
 
 function on_message(self, message_id, message, sender)
@@ -24,4 +25,9 @@ function update(self)
     render.set_blend_func(graphics.BLEND_FACTOR_ONE, graphics.BLEND_FACTOR_ONE_MINUS_SRC_ALPHA)
     render.draw(self.models)
     render.set_camera()
+    render.disable_state(graphics.STATE_DEPTH_TEST)
+    render.set_depth_mask(false)
+    render.set_view(vmath.matrix4())
+    render.set_projection(vmath.matrix4_orthographic(0, w, 0, h, -1, 1))
+    render.draw(self.gui)
 end
