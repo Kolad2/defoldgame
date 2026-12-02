@@ -1,0 +1,14 @@
+image: "/assets/ui/button/button_inner_mask.png"
+tile_width: 1254
+tile_height: 1254
+tile_margin: 0
+tile_spacing: 0
+extrude_borders: 0
+inner_padding: 0
+sprite_trim_mode: SPRITE_TRIM_MODE_OFF
+animations {
+  id: "idle"
+  start_tile: 1
+  end_tile: 1
+  playback: PLAYBACK_NONE
+}

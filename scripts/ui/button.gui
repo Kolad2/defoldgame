@@ -12,11 +12,20 @@ textures {
   name: "center"
   texture: "/scripts/ui/button_center.tilesource"
 }
+textures {
+  name: "inner_sdf"
+  texture: "/scripts/ui/button_inner_sdf.tilesource"
+}
 materials {
   name: "tiled_frame"
   material: "/scripts/ui/tiled_frame.material"
 }
+materials {
+  name: "inner_shadow"
+  material: "/scripts/ui/inner_shadow.material"
+}
 layers { name: "center" }
+layers { name: "shadow" }
 layers { name: "frame" }
 layers { name: "text" }
 adjust_reference: ADJUST_REFERENCE_PARENT
@@ -40,6 +49,17 @@ nodes {
   texture: "center/idle"
   material: "tiled_frame"
   layer: "center"
+  size_mode: SIZE_MODE_MANUAL
+  inherit_alpha: true
+}
+nodes {
+  size { x: 144.0 y: 56.0 }
+  type: TYPE_BOX
+  id: "inner_shadow"
+  parent: "button"
+  texture: "inner_sdf/idle"
+  material: "inner_shadow"
+  layer: "shadow"
   size_mode: SIZE_MODE_MANUAL
   inherit_alpha: true
 }

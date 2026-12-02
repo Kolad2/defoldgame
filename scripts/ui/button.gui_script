@@ -47,6 +47,32 @@ local function animate_center(button, node)
     button.resize_from = gui.get_size(node)
     button.resize_to = size
     button.resize_elapsed = 0
+    button.shadow_from = button.shadow_value or 0
+    button.shadow_to = hovered and 1 or 0
+end
+
+local function sync_shadow(self)
+    -- The shadow belongs to the stationary frame, not the shrinking center.
+    gui.set_size(self.shadow, gui.get_size(self.frame.node))
+    gui.set(self.shadow, "frame_size", gui.get(self.frame.node, "frame_size"))
+    gui.set(self.shadow, "frame_density", gui.get(self.frame.node, "frame_density"))
+    gui.set(self.shadow, "shadow_progress", vmath.vector4(self.button.shadow_value, 0, 0, 0))
+    -- Avoid the blur draw entirely when the button is idle.
+    gui.set_enabled(self.shadow, self.button.shadow_value > 0)
+end
+
+local function setup_mask_uv(node)
+    -- Tile images need not be power-of-two; their backing texture may be padded.
+    local atlas = resource.get_atlas("/scripts/ui/button_inner_sdf.t.texturesetc")
+    local texture = resource.get_texture_info(atlas.texture)
+    local uvs = atlas.geometries[1].uvs
+    local min_u, min_v, max_u, max_v = math.huge, math.huge, -math.huge, -math.huge
+    for i = 1, #uvs, 2 do
+        min_u, max_u = math.min(min_u, uvs[i]), math.max(max_u, uvs[i])
+        min_v, max_v = math.min(min_v, uvs[i + 1]), math.max(max_v, uvs[i + 1])
+    end
+    gui.set(node, "mask_uv", vmath.vector4(min_u / texture.width, 1 - max_v / texture.height,
+        (max_u - min_u) / texture.width, (max_v - min_v) / texture.height))
 end
 
 local BUTTON_STYLE = {
@@ -65,12 +91,16 @@ end
 function init(self)
     self.frame = setup_frame(gui.get_node("button"))
     self.center = setup_frame(gui.get_node("center"))
+    self.shadow = gui.get_node("inner_shadow")
+    setup_mask_uv(self.shadow)
     self.druid = druid.new(self, BUTTON_STYLE)
     self.clicked = false
     self.label = self.druid:new_text("label")
     -- Input stays on the fixed gold frame; only the dark center is animated.
     self.button = self.druid:new_button("button", on_button_click, nil, "center")
     self.button.rest_size = gui.get_size(self.center.node)
+    self.button.shadow_value = 0
+    sync_shadow(self)
     -- main.script acquires UI input after the game so clicks are consumed first.
 end
 
@@ -87,10 +117,13 @@ function update(self, dt)
         local t = HOVER_TIME > 0 and self.button.resize_elapsed / HOVER_TIME or 1
         local eased = math.sin(t * math.pi * 0.5)
         gui.set_size(self.center.node, vmath.lerp(eased, self.button.resize_from, self.button.resize_to))
+        self.button.shadow_value = self.button.shadow_from
+            + (self.button.shadow_to - self.button.shadow_from) * eased
         if t >= 1 then self.button.resize_to = nil end
     end
     sync_frame(self.frame)
     sync_frame(self.center)
+    sync_shadow(self)
 end
 
 function on_message(self, message_id, message, sender)
