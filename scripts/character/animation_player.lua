@@ -2,21 +2,23 @@
 --- Created by Koladik
 --- DateTime: 19.11.2026 18:53
 ---
-
-local WALK = "Mixamo | Catwalk Walk Forward"
-
 ---@class AnimationPlayer
 ---@field private model_url url
----@field private moving boolean
+---@field private current_animation string|nil
 local AnimationPlayer = {}
 AnimationPlayer.__index = AnimationPlayer
+AnimationPlayer.animation = {
+    WALK = "Mixamo | Catwalk Walk Forward",
+    STAND = "Mixamo | Catwalk Idle",
+    SITTING_IDLE = "Mixamo | Sitting Idle"
+}
 
----@param moving boolean
-function AnimationPlayer:set_walking(moving)
-    if self.moving == moving then return end
-    self.moving = moving
-    shared_character.set_playback_rate(self.model_url, moving and 1 or 0)
-    if not moving then shared_character.set_cursor(self.model_url, 0) end
+---@param animation string
+function AnimationPlayer:play(animation
+    if self.current_animation == animation then return end
+    local blend_duration = self.current_animation and 0.15 or 0
+    shared_character.play(self.model_url, animation, blend_duration, 1)
+    self.current_animation = animation
 end
 
 ---@param id hash
@@ -24,8 +26,7 @@ end
 function AnimationPlayer:create(id)
     local obj = setmetatable({}, self)
     obj.model_url = msg.url(nil, id, "model")
-    obj.moving = false
-    shared_character.play(obj.model_url, WALK, 0, 0)
+    obj:play(obj.animation.STAND)
     return obj
 end
 

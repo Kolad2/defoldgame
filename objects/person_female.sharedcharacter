@@ -1,8 +1,1 @@
-{
-  "source": "/assets/models/characters/person_female/person_female.model",
-  "animation": "Mixamo | Catwalk Walk Forward",
-  "parts": [
-    {"id": "body", "model": "/assets/models/characters/person_female/person_female.model"},
-    {"id": "upper", "model": "/assets/models/clothing/top/top.model"}
-  ]
-}
+{"source":"\/assets\/models\/characters\/person_female\/person_female.model","animation":"Mixamo | Catwalk Walk Forward","parts":[{"id":"body","model":"\/assets\/models\/characters\/person_female\/person_female.model"},{"id":"upper","model":"\/assets\/models\/clothing\/top\/top.model"},{"id":"jeans","model":"\/assets\/models\/clothing\/jeans\/jeans.model"}]}

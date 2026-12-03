@@ -13,14 +13,16 @@ Character.__index = Character
 ---@param dt number
 function Character:update(dt)
     local moved = self.movement_controller:update(dt)
-    self.animation_player:set_walking(moved)
+    local player = self.animation_player
+    player:play(moved and player.animation.WALK or player.animation.STAND)
 end
 
 ---@private
 ---@param order Order | nil
 function Character:_on_new_order(order)
     self.movement_controller:stop()
-    self.animation_player:set_walking(false)
+    local player = self.animation_player
+    player:play(player.animation.STAND)
 
     if order and getmetatable(order) == OrderMovePoint then
         ---@cast order OrderMovePoint
