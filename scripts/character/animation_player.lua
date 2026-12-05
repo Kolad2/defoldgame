@@ -14,7 +14,7 @@ AnimationPlayer.animation = {
 }
 
 ---@param animation string
-function AnimationPlayer:play(animation
+function AnimationPlayer:play(animation)
     if self.current_animation == animation then return end
     local blend_duration = self.current_animation and 0.15 or 0
     shared_character.play(self.model_url, animation, blend_duration, 1)

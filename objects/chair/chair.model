@@ -1,0 +1,18 @@
+mesh: "/assets/models/wooden_chair/wooden_chair.glb"
+name: "chair"
+materials {
+  name: "chair pbr"
+  material: "/assets/models/wooden_chair/wooden_chair.glb/materials/chair pbr_0.material"
+  textures {
+    sampler: "PbrMetallicRoughness_baseColorTexture"
+    texture: "/assets/models/wooden_chair/wooden_chair.glb/images/chair_diffuse_256ppm_0.png"
+  }
+  textures {
+    sampler: "PbrMetallicRoughness_metallicRoughnessTexture"
+    texture: "/assets/models/wooden_chair/wooden_chair.glb/images/chair_roughness_256ppm_0.png"
+  }
+  textures {
+    sampler: "PbrMaterial_normalTexture"
+    texture: "/assets/models/wooden_chair/wooden_chair.glb/images/chair_normal_gltf_256ppm_0.png"
+  }
+}

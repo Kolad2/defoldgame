@@ -10,6 +10,9 @@ instances {
 instances {
   id: "character"
   prototype: "/objects/character.go"
+  position {
+    x: 3.0
+  }
 }
 instances {
   id: "npc_1"
@@ -43,66 +46,91 @@ instances {
 instances {
   id: "game/world"
   prototype: "/scripts/world/world.go"
-  children: "game/location"
+  children: "game/world/location"
 }
 instances {
-  id: "game/location"
+  id: "game/world/location"
   prototype: "/objects/locations/location.go"
-  children: "game/doors"
-  children: "game/location/ground"
+  children: "game/world/doors"
+  children: "game/world/location/ground"
+  children: "game/world/objects"
 }
 instances {
-  id: "game/location/ground"
+  id: "game/world/location/ground"
   prototype: "/objects/locations/ground/ground.go"
-  children: "game/location/ground_area"
+  children: "game/world/location/ground_area"
 }
 instances {
-  id: "game/location/ground_area"
+  id: "game/world/location/ground_area"
   prototype: "/objects/locations/ground/walkable_area.go"
 }
 instances {
-  id: "game/doors/door_1/door"
-  prototype: "/objects/locations/door/door.go"
-  children: "game/doors/door_1/door_area"
+  id: "game/world/objects/chair"
+  prototype: "/objects/chair/chair.go"
+  children: "game/world/objects/interaction_area"
+  position {
+    x: 5.0
+    z: -4.0
+  }
+  rotation {
+    x: -2.1695011E-16
+    y: 0.9375675
+    z: -6.086013E-16
+    w: 0.3478034
+  }
 }
 instances {
-  id: "game/doors/door_2/door"
+  id: "game/world/doors/door_1/door"
   prototype: "/objects/locations/door/door.go"
-  children: "game/doors/door_2/door_area"
+  children: "game/world/doors/door_1/door_area"
 }
 instances {
-  id: "game/doors/door_1/door_area"
+  id: "game/world/doors/door_2/door"
+  prototype: "/objects/locations/door/door.go"
+  children: "game/world/doors/door_2/door_area"
+}
+instances {
+  id: "game/world/objects/interaction_area"
+  prototype: "/objects/chair/interaction_area.go"
+}
+instances {
+  id: "game/world/doors/door_1/door_area"
   prototype: "/objects/locations/door/door_area.go"
 }
 instances {
-  id: "game/doors/door_2/door_area"
+  id: "game/world/doors/door_2/door_area"
   prototype: "/objects/locations/door/door_area.go"
 }
 scale_along_z: 1
 embedded_instances {
-  id: "game/doors"
-  children: "game/doors/door_1"
-  children: "game/doors/door_2"
+  id: "game/world/doors"
+  children: "game/world/doors/door_1"
+  children: "game/world/doors/door_2"
   data: "components {\n"
   "  id: \"goregistry\"\n"
   "  component: \"/scripts/tools/goregestry/goregistry.script\"\n"
   "}\n"
   "embedded_components {\n"
-  "  id: \"name\"\n"
+  "  id: \"goname\"\n"
   "  type: \"goname\"\n"
   "  data: \"{\\\"name\\\":\\\"doors\\\",\\\"display_in_tree\\\":true}\"\n"
   "}\n"
   ""
 }
 embedded_instances {
-  id: "game/doors/door_1"
-  children: "game/doors/door_1/door"
+  id: "game/world/objects"
+  children: "game/world/objects/chair"
+  data: ""
+}
+embedded_instances {
+  id: "game/world/doors/door_1"
+  children: "game/world/doors/door_1/door"
   data: "components {\n"
   "  id: \"goregistry\"\n"
   "  component: \"/scripts/tools/goregestry/goregistry.script\"\n"
   "}\n"
   "embedded_components {\n"
-  "  id: \"name\"\n"
+  "  id: \"goname\"\n"
   "  type: \"goname\"\n"
   "  data: \"{\\\"name\\\":\\\"door_1\\\",\\\"display_in_tree\\\":true}\"\n"
   "}\n"
@@ -116,14 +144,14 @@ embedded_instances {
   }
 }
 embedded_instances {
-  id: "game/doors/door_2"
-  children: "game/doors/door_2/door"
+  id: "game/world/doors/door_2"
+  children: "game/world/doors/door_2/door"
   data: "components {\n"
   "  id: \"goregistry\"\n"
   "  component: \"/scripts/tools/goregestry/goregistry.script\"\n"
   "}\n"
   "embedded_components {\n"
-  "  id: \"name\"\n"
+  "  id: \"goname\"\n"
   "  type: \"goname\"\n"
   "  data: \"{\\\"name\\\":\\\"door_2\\\",\\\"display_in_tree\\\":true}\"\n"
   "}\n"

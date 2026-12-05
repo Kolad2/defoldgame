@@ -4,7 +4,7 @@
 
 ```text
 location.go (Location)
-├── name.goname
+├── goname.goname
 ├── room.model
 ├── navmesh.navmesh
 ├── doors.go

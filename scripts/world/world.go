@@ -3,7 +3,13 @@ components {
   component: "/scripts/tools/goregestry/goregistry.script"
 }
 embedded_components {
-  id: "name"
+  id: "goname"
   type: "goname"
   data: "{\"name\":\"world\",\"display_in_tree\":true}"
+}
+embedded_components {
+  id: "boneattachment"
+  type: "boneattachment"
+  data: "{\"source\":\"\\/objects\\/locations\\/location.collection\",\"id-prefix\":\"\"}\n"
+  ""
 }

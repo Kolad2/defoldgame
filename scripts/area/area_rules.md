@@ -4,7 +4,7 @@
 
 ```text
 area.go (Area)
-├── name.goname
+├── goname.goname
 ├── goregistry.script
 └── collisionobject.collisionobject
 ```

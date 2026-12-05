@@ -30,7 +30,7 @@ end
 
 ---@param hit message.physics.ray_cast_response
 function BrainPlayer:_on_player_picked(hit)
-    local name = go.get(msg.url(nil, hit.id, "name"), "text")
+    local name = go.get(msg.url(nil, hit.id, "goname"), "text")
     if name == "walkable_area" then
         self:set_order(OrderMovePoint:create(hit.position))
         return

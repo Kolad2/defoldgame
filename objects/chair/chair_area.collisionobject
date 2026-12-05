@@ -1,0 +1,21 @@
+type: COLLISION_OBJECT_TYPE_DYNAMIC
+mass: 1.0
+friction: 0.1
+restitution: 0.5
+group: "default"
+mask: "default"
+embedded_collision_shape {
+  shapes {
+    shape_type: TYPE_MESH
+    position {
+    }
+    rotation {
+    }
+    index: 0
+    count: 0
+    id: "mesh"
+    mesh_scene: "/assets/models/wooden_chair/wooden_chair.glb"
+    mesh_name: "chair"
+    mesh_index: 0
+  }
+}

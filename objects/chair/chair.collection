@@ -1,0 +1,11 @@
+name: "chait"
+instances {
+  id: "chair"
+  prototype: "/objects/chair/chair.go"
+  children: "interaction_area"
+}
+instances {
+  id: "interaction_area"
+  prototype: "/objects/chair/interaction_area.go"
+}
+scale_along_z: 0

@@ -13,7 +13,7 @@ embedded_components {
   ""
 }
 embedded_components {
-  id: "name"
+  id: "goname"
   type: "goname"
   data: "{\"name\":\"location\",\"display_in_tree\":true}"
 }

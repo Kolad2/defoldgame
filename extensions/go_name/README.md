@@ -27,10 +27,10 @@ ID. Имя редактируется в компоненте GOName. Компо
 
 ## Чтение в игре
 
-Задайте ID компонента `name`, чтобы использовать существующий GORegistry:
+Задайте ID компонента `goname`, чтобы использовать существующий GORegistry:
 
 ```lua
-local name = go.get("#name", "text")
+local name = go.get("#goname", "text")
 ```
 
 Как и StringMeta, GOName компилируется в скриптовый компонент с текстовым

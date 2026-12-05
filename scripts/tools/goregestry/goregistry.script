@@ -3,7 +3,7 @@ local GORegistry = require("scripts.tools.goregestry.goregistry")
 function init(self)
 	self.id = go.get_id()
 	self.parent = go.get_parent()
-	self.name = go.get("#name", "text")
+	self.name = go.get("#goname", "text")
 	if self.parent then
 		GORegistry:register(self.parent, self.name, self.id)
 	end
