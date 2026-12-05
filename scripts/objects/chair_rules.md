@@ -1,5 +1,7 @@
 # Правила структуры стула
 
+Группа коллизии `interaction_area` — `interaction`, чтобы область находилась через `Area:find_first()`.
+
 ```text
 chair.go (Chair)
 ├── chair.model

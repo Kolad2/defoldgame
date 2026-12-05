@@ -35,5 +35,9 @@ function BrainPlayer:_on_player_picked(hit)
         self:set_order(OrderMovePoint:create(hit.position))
         return
     end
+
+    if name == "interaction_area" then
+
+    end
 end
 return BrainPlayer

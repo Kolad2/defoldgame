@@ -40,7 +40,7 @@ function Character:_on_path_completed()
         ---@cast order OrderPatrol
         self.movement_controller:move_through({ order.from_point, order.target_point })
     elseif order and getmetatable(order) == OrderMovePoint then
-        self.brain.order = nil
+        self.brain:complete_order()
     end
 end
 
