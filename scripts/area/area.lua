@@ -21,6 +21,8 @@ end
 ---@return message.physics.ray_cast_response|nil
 function Area:find_first(from, to)
     local hit = physics.raycast(from, to, INTERACTION_GROUPS)
+    -- Without all=true, raycast returns only the closest hit or nil.
+    ---@cast hit message.physics.ray_cast_response|nil
     return hit
 end
 
