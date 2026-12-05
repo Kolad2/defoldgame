@@ -1,5 +1,5 @@
 components {
-  id: "chair_area"
+  id: "collisionobject"
   component: "/objects/chair/chair_area.collisionobject"
 }
 components {
