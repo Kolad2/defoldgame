@@ -6,6 +6,11 @@ instances {
   children: "character"
   children: "game/world"
   children: "npc_1"
+  children: "lighting"
+}
+instances {
+  id: "lighting"
+  prototype: "/objects/lights/lighting.go"
 }
 instances {
   id: "character"
