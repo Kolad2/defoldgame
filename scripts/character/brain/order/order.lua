@@ -36,3 +36,16 @@ function OrderPatrol:create(from_point, target_point)
     obj.target_point = vmath.vector3(target_point)
     return obj
 end
+
+---@class OrderSitting : Order
+---@field chair Chair Chair occupied while this order is current.
+OrderSitting = setmetatable({}, { __index = Order })
+OrderSitting.__index = OrderSitting
+
+---@param chair Chair
+---@return OrderSitting
+function OrderSitting:create(chair)
+    local obj = setmetatable({}, self)
+    obj.chair = chair
+    return obj
+end
