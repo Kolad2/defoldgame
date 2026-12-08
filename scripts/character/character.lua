@@ -21,6 +21,14 @@ function Character:update(dt)
     player:play(moved and player.animation.WALK or player.animation.STAND)
 end
 
+---@private
+---@param position vector3 World position.
+---@param distance number
+---@return boolean
+function Character:_is_in_range(position, distance)
+    return vmath.length_sqr(go.get_world_position(self.id) - position) <= distance * distance
+end
+
 --- Apply the sitting order's placement once, when it becomes current.
 ---@private
 ---@param chair Chair
@@ -31,6 +39,7 @@ function Character:_sit_on(chair)
     go.set_position(position, self.id)
     go.set_rotation(rotation, self.id)
     self.animation_player:play(self.animation_player.animation.SITTING_IDLE)
+    go.update_world_transform(self.id)
 end
 
 ---@private
