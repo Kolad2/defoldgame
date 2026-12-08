@@ -82,25 +82,5 @@ function OrderSit:execute()
         return
     end
     character:sit_on(self.chair)
-    brain:start_order(OrderSitting:create(character, self.chair))
-end
-
-
----@class OrderSitting : Order
----@field chair Chair Chair occupied while this order is current.
-OrderSitting = setmetatable({}, { __index = Order })
-OrderSitting.__index = OrderSitting
-
----@param character Character
----@param chair Chair
----@return OrderSitting
-function OrderSitting:create(character, chair)
-    local obj = Order.create(self, character)
-    obj.chair = chair
-    return obj
-end
-
-function OrderSitting:execute()
-    -- OrderSit already applied the pose and started the looping sitting animation.
-    -- Remain seated until another order takes over.
+    brain:complete_order()
 end
