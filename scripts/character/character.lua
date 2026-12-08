@@ -12,15 +12,41 @@ Character.__index = Character
 
 ---@param dt number
 function Character:update(dt)
+    local order = self.brain.order
+    if order and getmetatable(order) == OrderSitting then
+        self.animation_player:play(self.animation_player.animation.SITTING_IDLE)
+        return
+    end
     local moved = self.movement_controller:update(dt)
     local player = self.animation_player
     player:play(moved and player.animation.WALK or player.animation.STAND)
+end
+
+--- Apply the sitting order's placement once, when it becomes current.
+---@private
+---@param chair Chair
+function Character:_sit_on(chair)
+    local position, rotation = chair:get_sitting_transform()
+    local parent = go.get_parent(self.id)
+    if parent then
+        go.update_world_transform(parent)
+        position = go.world_to_local_position(position, parent)
+        rotation = vmath.conj(go.get_world_rotation(parent)) * rotation
+    end
+    go.set_position(position, self.id)
+    go.set_rotation(rotation, self.id)
+    self.animation_player:play(self.animation_player.animation.SITTING_IDLE)
 end
 
 ---@private
 ---@param order Order | nil
 function Character:_on_new_order(order)
     self.movement_controller:stop()
+    if order and getmetatable(order) == OrderSitting then
+        ---@cast order OrderSitting
+        self:_sit_on(order.chair)
+        return
+    end
     local player = self.animation_player
     player:play(player.animation.STAND)
 

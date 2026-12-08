@@ -1,5 +1,7 @@
 require("scripts.character.brain.order.order")
 local Brain = require("scripts.character.brain.brain")
+local Area = require("scripts.area.area")
+local Chair = require("scripts.objects.chair")
 
 ---@class BrainPlayer : Brain
 ---@field private input GameInput
@@ -37,7 +39,15 @@ function BrainPlayer:_on_player_picked(hit)
     end
 
     if name == "interaction_area" then
+        local chair_id = go.get_parent(hit.id)
+        if not chair_id or go.get(msg.url(nil, chair_id, "goname"), "text") ~= "chair" then return end
+        local area = Area:get_by_id(hit.id)
 
+        -- TODO: Убрать инициализацию объекта Chair отсюда и перенести её в локацию.
+        local chair = area and area.parent or Chair:create(chair_id)
+        if getmetatable(chair) == Chair then
+            self:set_order(OrderSitting:create(chair))
+        end
     end
 end
 return BrainPlayer
