@@ -17,6 +17,7 @@ Chair.__index = Chair
 -- Floor projection of the seat node in wooden_chair.glb.
 -- Sitting Idle already places the character's pelvis above the GO origin.
 Chair.SITTING_TRANSFORM = vmath.matrix4_translation(vmath.vector3(0, 0, -0.047717974))
+Chair.SITTING_DISTANCE = 0.5
 
 ---@return matrix4 transform World sitting transform, including the chair's scale.
 function Chair:get_sitting_transform()
