@@ -14,7 +14,6 @@ Character.__index = Character
 function Character:update(dt)
     local order = self.brain.order
     if order and getmetatable(order) == OrderSitting then
-        self.animation_player:play(self.animation_player.animation.SITTING_IDLE)
         return
     end
     local moved = self.movement_controller:update(dt)
