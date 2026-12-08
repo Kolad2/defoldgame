@@ -1,7 +1,5 @@
-local State = require("scripts.character.state.state")
-
 ---@class StateStanding : State
-local StateStanding = setmetatable({}, { __index = State })
+StateStanding = setmetatable({}, { __index = State })
 StateStanding.__index = StateStanding
 
 function StateStanding:enter()

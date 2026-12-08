@@ -1,6 +1,6 @@
 ---@class State
 ---@field character Character
-local State = {}
+State = {}
 State.__index = State
 
 ---@param character Character
