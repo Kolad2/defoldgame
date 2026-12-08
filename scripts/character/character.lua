@@ -49,23 +49,15 @@ end
 ---@param order Order | nil
 function Character:_on_new_order(order)
     self.movement_controller:stop()
-    if order and getmetatable(order) == OrderSit then
-        ---@cast order OrderSit
+    if order and (getmetatable(order) == OrderSit or getmetatable(order) == OrderSitting) then
         order:execute()
-        return
-    elseif order and getmetatable(order) == OrderSitting then
-        ---@cast order OrderSitting
         return
     end
     local player = self.animation_player
     player:play(player.animation.STAND)
 
-    if order and getmetatable(order) == OrderMovePoint then
-        ---@cast order OrderMovePoint
+    if order then
         order:execute()
-    elseif order and getmetatable(order) == OrderPatrol then
-        ---@cast order OrderPatrol
-        self.movement_controller:move_through({ order.from_point, order.target_point })
     end
 end
 
@@ -74,7 +66,7 @@ function Character:_on_path_completed()
     local order = self.brain.order
     if order and getmetatable(order) == OrderPatrol then
         ---@cast order OrderPatrol
-        self.movement_controller:move_through({ order.from_point, order.target_point })
+        order:execute()
     elseif order and getmetatable(order) == OrderMovePoint then
         self.brain:complete_order()
     end

@@ -11,6 +11,10 @@ function Order:create(character)
     return obj
 end
 
+--- Override in orders that perform an action when activated.
+function Order:execute()
+end
+
 ---@class OrderMovePoint : Order
 ---@field target_point vector3 Target world position.
 ---@field target_tolerance number|nil Maximum distance between the route endpoint and the requested target.
@@ -47,6 +51,10 @@ function OrderPatrol:create(character, from_point, target_point)
     obj.from_point = vmath.vector3(from_point)
     obj.target_point = vmath.vector3(target_point)
     return obj
+end
+
+function OrderPatrol:execute()
+    self.character.movement_controller:move_through({ self.from_point, self.target_point })
 end
 
 ---@class OrderSit : Order
@@ -90,4 +98,9 @@ function OrderSitting:create(character, chair)
     local obj = Order.create(self, character)
     obj.chair = chair
     return obj
+end
+
+function OrderSitting:execute()
+    -- OrderSit already applied the pose and started the looping sitting animation.
+    -- Remain seated until another order takes over.
 end
