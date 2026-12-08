@@ -1,10 +1,13 @@
 ---@class Order
+---@field character Character Character executing this order.
 Order = {}
 Order.__index = Order
 
+---@param character Character
 ---@return Order
-function Order:create()
+function Order:create(character)
     local obj = setmetatable({}, self)
+    obj.character = character
     return obj
 end
 
@@ -14,11 +17,12 @@ end
 OrderMovePoint = setmetatable({}, { __index = Order })
 OrderMovePoint.__index = OrderMovePoint
 
+---@param character Character
 ---@param target_point vector3
 ---@param target_tolerance? number
 ---@return OrderMovePoint
-function OrderMovePoint:create(target_point, target_tolerance)
-    local obj = setmetatable({}, self)
+function OrderMovePoint:create(character, target_point, target_tolerance)
+    local obj = Order.create(self, character)
     obj.target_point = vmath.vector3(target_point)
     obj.target_tolerance = target_tolerance
     return obj
@@ -30,11 +34,12 @@ end
 OrderPatrol = setmetatable({}, { __index = Order })
 OrderPatrol.__index = OrderPatrol
 
+---@param character Character
 ---@param from_point vector3
 ---@param target_point vector3
 ---@return OrderPatrol
-function OrderPatrol:create(from_point, target_point)
-    local obj = setmetatable({}, self)
+function OrderPatrol:create(character, from_point, target_point)
+    local obj = Order.create(self, character)
     obj.from_point = vmath.vector3(from_point)
     obj.target_point = vmath.vector3(target_point)
     return obj
@@ -45,10 +50,11 @@ end
 OrderSit = setmetatable({}, { __index = Order })
 OrderSit.__index = OrderSit
 
+---@param character Character
 ---@param chair Chair
 ---@return OrderSit
-function OrderSit:create(chair)
-    local obj = setmetatable({}, self)
+function OrderSit:create(character, chair)
+    local obj = Order.create(self, character)
     obj.chair = chair
     return obj
 end
@@ -58,10 +64,11 @@ end
 OrderSitting = setmetatable({}, { __index = Order })
 OrderSitting.__index = OrderSitting
 
+---@param character Character
 ---@param chair Chair
 ---@return OrderSitting
-function OrderSitting:create(chair)
-    local obj = setmetatable({}, self)
+function OrderSitting:create(character, chair)
+    local obj = Order.create(self, character)
     obj.chair = chair
     return obj
 end

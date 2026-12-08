@@ -32,7 +32,7 @@ function Game:init(ids)
     brain = BrainAI:create()
     local unit = Character:create(id, brain, self.world:create_movement_controller())
     go.update_world_transform(id)
-    brain:new_task(OrderPatrol:create(go.get_world_position(id), vmath.vector3(-2, 0, 2)))
+    brain:new_task(OrderPatrol:create(unit, go.get_world_position(id), vmath.vector3(-2, 0, 2)))
 
     self.units:add(self.char)
     self.units:add(unit)

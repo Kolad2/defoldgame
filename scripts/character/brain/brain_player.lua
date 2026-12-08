@@ -26,13 +26,13 @@ function BrainPlayer:_on_player_picked(hit)
     local area = Area:get_by_id(hit.id)
     local object = area and area.parent
     if getmetatable(object) == Chair then
-        self:new_task(OrderSit:create(object))
+        self:new_task(OrderSit:create(self.character, object))
         return
     end
 
     local name = go.get(msg.url(nil, hit.id, "goname"), "text")
     if name == "walkable_area" then
-        self:new_task(OrderMovePoint:create(hit.position))
+        self:new_task(OrderMovePoint:create(self.character, hit.position))
         return
     end
 end

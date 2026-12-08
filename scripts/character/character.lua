@@ -57,10 +57,10 @@ function Character:_on_new_order(order)
         local position = vmath.vector3(transform.m03, transform.m13, transform.m23)
         if not self:_is_in_range(position, order.chair.SITTING_DISTANCE) then
             self.brain:add_order(order)
-            self.brain:start_order(OrderMovePoint:create(position, order.chair.SITTING_DISTANCE))
+            self.brain:start_order(OrderMovePoint:create(self, position, order.chair.SITTING_DISTANCE))
             return
         end
-        self.brain:start_order(OrderSitting:create(order.chair))
+        self.brain:start_order(OrderSitting:create(self, order.chair))
         return
     elseif order and getmetatable(order) == OrderSitting then
         ---@cast order OrderSitting
@@ -98,6 +98,7 @@ function Character:create(id, brain, movement_controller)
     local obj = setmetatable({}, self)
     obj.id = id
     obj.brain = brain
+    obj.brain.character = obj
     obj.speed = 1.0
     obj.animation_player = AnimationPlayer:create(id)
     obj.movement_controller = movement_controller

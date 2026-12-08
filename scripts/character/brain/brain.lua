@@ -3,6 +3,7 @@ local Observer = require("scripts.tools.observer")
 local OrderStack = require("scripts.character.brain.order.order_stack")
 
 ---@class Brain
+---@field character Character Owner assigned when Character is created.
 ---@field order Order | nil Currently executing order, removed from the stack.
 ---@field order_stack OrderStack Pending orders, resumed in LIFO order.
 ---@field got_new_order Observer
