@@ -51,7 +51,18 @@ end
 ---@param order Order | nil
 function Character:_on_new_order(order)
     self.movement_controller:stop()
-    if order and getmetatable(order) == OrderSitting then
+    if order and getmetatable(order) == OrderSit then
+        ---@cast order OrderSit
+        local transform = order.chair:get_sitting_transform()
+        local position = vmath.vector3(transform.m03, transform.m13, transform.m23)
+        if not self:_is_in_range(position, order.chair.SITTING_DISTANCE) then
+            self.brain:push_order(order)
+            self.brain:start_order(OrderMovePoint:create(position, order.chair.SITTING_DISTANCE))
+            return
+        end
+        self.brain:start_order(OrderSitting:create(order.chair))
+        return
+    elseif order and getmetatable(order) == OrderSitting then
         ---@cast order OrderSitting
         self:_sit_on(order.chair)
         return
@@ -61,7 +72,7 @@ function Character:_on_new_order(order)
 
     if order and getmetatable(order) == OrderMovePoint then
         ---@cast order OrderMovePoint
-        self.movement_controller:move_through({ order.target_point })
+        self.movement_controller:move_through({ order.target_point }, order.target_tolerance)
     elseif order and getmetatable(order) == OrderPatrol then
         ---@cast order OrderPatrol
         self.movement_controller:move_through({ order.from_point, order.target_point })
