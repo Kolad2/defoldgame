@@ -1,5 +1,5 @@
 ---@class OrderStack
----@field private orders Order[] Bottom to top, including the active order.
+---@field private orders Order[] Pending orders, bottom to top; excludes the active order.
 local OrderStack = {}
 OrderStack.__index = OrderStack
 

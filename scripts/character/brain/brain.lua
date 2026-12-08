@@ -13,12 +13,17 @@ Brain.__index = Brain
 function Brain:create()
     local obj = setmetatable({}, self)
     obj.order = nil
-    obj.order_queue = OrderQueue:create()
+    obj.order_stack = OrderStack:create()
     obj.got_new_order = Observer:create()
     return obj
 end
 
---- Replace the current order and discard all pending orders.
+--- Clear pending orders without changing the currently executing order.
+function Brain:clear_pending_orders()
+    self.order_stack:clear()
+end
+
+--- Push a pending order without starting it or interrupting the current order.
 ---@param order Order
 function Brain:set_order(order)
     self.order_queue:clear()
