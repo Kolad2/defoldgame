@@ -33,3 +33,8 @@ embedded_components {
   type: "goname"
   data: "{\"name\":\"doorway_area\",\"display_in_tree\":true}"
 }
+embedded_components {
+  id: "gotype"
+  type: "gotype"
+  data: "{\"type\":\"Area\",\"display_in_tree\":true}"
+}
