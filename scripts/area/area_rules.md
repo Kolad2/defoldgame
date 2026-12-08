@@ -5,6 +5,10 @@
 ```text
 area.go (Area)
 ├── goname.goname
+├── gotype.goname
 ├── goregistry.script
 └── collisionobject.collisionobject
 ```
+
+[gotype]
+text = Area
