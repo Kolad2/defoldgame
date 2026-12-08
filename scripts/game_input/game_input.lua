@@ -41,8 +41,7 @@ function GameInput:pick(screen_x, screen_y)
     return Area:find_first(from, to)
 end
 
---- Emit floor coordinates (x, y) on a mouse press or single touch.
---- Floor y corresponds to world Z; world Y is the floor height.
+--- Emit the raycast hit on a mouse press or single touch.
 ---@param action_id hash|nil
 ---@param action table
 function GameInput:on_input(action_id, action)
@@ -54,11 +53,6 @@ function GameInput:on_input(action_id, action)
         self.picked:emit(hit)
         return
     end
-    --
-    --local point = self.game.camera.to_world(action.screen_x, action.screen_y)
-    --if point then
-    --    self.clicked:emit(point.x, point.z)
-    --end
 end
 
 return GameInput
