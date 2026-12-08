@@ -55,6 +55,11 @@ function MovementController:stop()
     self.point_index = 1
 end
 
+---@return boolean
+function MovementController:is_moving()
+    return self.point_index <= #self.path
+end
+
 ---@param dt number
 ---@return boolean moved
 function MovementController:update(dt)
