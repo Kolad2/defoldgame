@@ -73,6 +73,7 @@ function OrderSit:execute()
         brain:start_order(OrderMovePoint:create(character, position, self.chair.SITTING_DISTANCE))
         return
     end
+    character:sit_on(self.chair)
     brain:start_order(OrderSitting:create(character, self.chair))
 end
 

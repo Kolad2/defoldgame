@@ -34,9 +34,8 @@ function Character:is_in_range(position, distance)
 end
 
 --- Apply the sitting order's placement once, when it becomes current.
----@private
 ---@param chair Chair
-function Character:_sit_on(chair)
+function Character:sit_on(chair)
     local transform = chair:get_sitting_transform()
     local position = vmath.vector3(transform.m03, transform.m13, transform.m23)
     local rotation = vmath.quat_matrix4(transform)
@@ -56,7 +55,6 @@ function Character:_on_new_order(order)
         return
     elseif order and getmetatable(order) == OrderSitting then
         ---@cast order OrderSitting
-        self:_sit_on(order.chair)
         return
     end
     local player = self.animation_player
