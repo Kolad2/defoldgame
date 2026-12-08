@@ -59,6 +59,20 @@ function OrderSit:create(character, chair)
     return obj
 end
 
+function OrderSit:execute()
+    local character = self.character
+    local brain = character.brain
+    local transform = self.chair:get_sitting_transform()
+    local position = vmath.vector3(transform.m03, transform.m13, transform.m23)
+    if not character:is_in_range(position, self.chair.SITTING_DISTANCE) then
+        brain:add_order(self)
+        brain:start_order(OrderMovePoint:create(character, position, self.chair.SITTING_DISTANCE))
+        return
+    end
+    brain:start_order(OrderSitting:create(character, self.chair))
+end
+
+
 ---@class OrderSitting : Order
 ---@field chair Chair Chair occupied while this order is current.
 OrderSitting = setmetatable({}, { __index = Order })

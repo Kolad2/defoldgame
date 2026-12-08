@@ -26,11 +26,10 @@ function Character:update(dt)
     player:play(moved and player.animation.WALK or player.animation.STAND)
 end
 
----@private
 ---@param position vector3 World position.
 ---@param distance number
 ---@return boolean
-function Character:_is_in_range(position, distance)
+function Character:is_in_range(position, distance)
     return vmath.length_sqr(go.get_world_position(self.id) - position) <= distance * distance
 end
 
@@ -53,14 +52,7 @@ function Character:_on_new_order(order)
     self.movement_controller:stop()
     if order and getmetatable(order) == OrderSit then
         ---@cast order OrderSit
-        local transform = order.chair:get_sitting_transform()
-        local position = vmath.vector3(transform.m03, transform.m13, transform.m23)
-        if not self:_is_in_range(position, order.chair.SITTING_DISTANCE) then
-            self.brain:add_order(order)
-            self.brain:start_order(OrderMovePoint:create(self, position, order.chair.SITTING_DISTANCE))
-            return
-        end
-        self.brain:start_order(OrderSitting:create(self, order.chair))
+        order:execute()
         return
     elseif order and getmetatable(order) == OrderSitting then
         ---@cast order OrderSitting
