@@ -26,13 +26,9 @@ end
 ---@private
 ---@param chair Chair
 function Character:_sit_on(chair)
-    local position, rotation = chair:get_sitting_transform()
-    local parent = go.get_parent(self.id)
-    if parent then
-        go.update_world_transform(parent)
-        position = go.world_to_local_position(position, parent)
-        rotation = vmath.conj(go.get_world_rotation(parent)) * rotation
-    end
+    local transform = chair:get_sitting_transform()
+    local position = vmath.vector3(transform.m03, transform.m13, transform.m23)
+    local rotation = vmath.quat_matrix4(transform)
     go.set_position(position, self.id)
     go.set_rotation(rotation, self.id)
     self.animation_player:play(self.animation_player.animation.SITTING_IDLE)
