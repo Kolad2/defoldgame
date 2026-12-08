@@ -16,14 +16,12 @@ Chair.__index = Chair
 
 -- Floor projection of the seat node in wooden_chair.glb.
 -- Sitting Idle already places the character's pelvis above the GO origin.
-Chair.SITTING_ORIGIN = vmath.vector4(0, 0, -0.047717974, 1)
+Chair.SITTING_TRANSFORM = vmath.matrix4_translation(vmath.vector3(0, 0, -0.047717974))
 
----@return vector3 position World position of the sitting character's GO.
----@return quaternion rotation
+---@return matrix4 transform World sitting transform, including the chair's scale.
 function Chair:get_sitting_transform()
     go.update_world_transform(self.id)
-    local position = go.get_world_transform(self.id) * self.SITTING_ORIGIN
-    return vmath.vector3(position.x, position.y, position.z), go.get_world_rotation(self.id)
+    return go.get_world_transform(self.id) * self.SITTING_TRANSFORM
 end
 
 ---@param id hash Game object ID.
