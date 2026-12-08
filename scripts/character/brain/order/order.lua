@@ -16,6 +16,7 @@ function Order:execute()
 end
 
 ---@class OrderMovePoint : Order
+---@field private path_completed_callback function|nil
 ---@field target_point vector3 Target world position.
 ---@field target_tolerance number|nil Maximum distance between the route endpoint and the requested target.
 OrderMovePoint = setmetatable({}, { __index = Order })
@@ -29,11 +30,27 @@ function OrderMovePoint:create(character, target_point, target_tolerance)
     local obj = Order.create(self, character)
     obj.target_point = vmath.vector3(target_point)
     obj.target_tolerance = target_tolerance
+    self._on_path_completed_callback = function() self:_on_path_completed() end
     return obj
 end
 
+function OrderMovePoint:_on_path_completed()
+    --local movement = self.character.movement_controller
+    --
+    --movement.path_completed:unsubscribe(self._on_path_completed_callback)
+    --self.path_completed_callback = nil
+    --local brain = self.character.brain
+    --if brain.order == self then
+    --    brain:complete_order()
+    --end
+end
+
 function OrderMovePoint:execute()
-    self.character.movement_controller:move_through({ self.target_point }, self.target_tolerance)
+    local movement = self.character.movement_controller
+    if not movement:move_through({ self.target_point }, self.target_tolerance) then return end
+    if self.path_completed_callback then return end
+    -- TODO: Определить очистку подписки при отмене приказа.
+    ---movement.path_completed:subscribe(self._on_path_completed_callback)
 end
 
 ---@class OrderPatrol : Order

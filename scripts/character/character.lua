@@ -76,8 +76,6 @@ function Character:_on_path_completed()
     if order and getmetatable(order) == OrderPatrol then
         ---@cast order OrderPatrol
         order:execute()
-    elseif order and getmetatable(order) == OrderMovePoint then
-        self.brain:complete_order()
     end
 end
 
