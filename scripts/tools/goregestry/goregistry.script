@@ -3,8 +3,16 @@ local GORegistry = require("scripts.tools.goregestry.goregistry")
 function init(self)
 	self.id = go.get_id()
 	self.parent = go.get_parent()
-	self.name = go.get("#goname", "text")
+	local name = go.get("#goname", "text")
+	---@cast name string
+	self.name = name
 	if self.parent then
+		local children = GORegistry:get_children(self.parent)
+		local n = 1
+		while children and children[self.name] and children[self.name] ~= self.id do
+			self.name = name .. " (" .. n .. ")"
+			n = n + 1
+		end
 		GORegistry:register(self.parent, self.name, self.id)
 	end
 end
