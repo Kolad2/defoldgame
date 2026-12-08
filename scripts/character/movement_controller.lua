@@ -26,8 +26,9 @@ end
 
 --- Build a navigation route through the requested world positions.
 ---@param targets vector3[]
+---@param target_tolerance? number Reject routes whose endpoints are too far from the requested targets.
 ---@return boolean found
-function MovementController:move_through(targets)
+function MovementController:move_through(targets, target_tolerance)
     self:stop()
     go.update_world_transform(self.unit.id)
     local from = go.get_world_position(self.unit.id)
@@ -35,6 +36,10 @@ function MovementController:move_through(targets)
     for _, target in ipairs(targets) do
         local segment = self.world:find_path(from, target)
         if #segment == 0 then return false end
+        -- Validate navigation's result once, before following a potentially partial route.
+        if target_tolerance and vmath.length_sqr(segment[#segment] - target) > target_tolerance * target_tolerance then
+            return false
+        end
         for _, point in ipairs(segment) do
             path[#path + 1] = point
         end
