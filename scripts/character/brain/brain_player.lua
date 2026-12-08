@@ -32,22 +32,17 @@ end
 
 ---@param hit message.physics.ray_cast_response
 function BrainPlayer:_on_player_picked(hit)
+    local area = Area:get_by_id(hit.id)
+    local object = area and area.parent
+    if getmetatable(object) == Chair then
+        self:set_order(OrderSitting:create(object))
+        return
+    end
+
     local name = go.get(msg.url(nil, hit.id, "goname"), "text")
     if name == "walkable_area" then
         self:set_order(OrderMovePoint:create(hit.position))
         return
-    end
-
-    if name == "interaction_area" then
-        local chair_id = go.get_parent(hit.id)
-        if not chair_id or go.get(msg.url(nil, chair_id, "goname"), "text") ~= "chair" then return end
-        local area = Area:get_by_id(hit.id)
-
-        -- TODO: Убрать инициализацию объекта Chair отсюда и перенести её в локацию.
-        local chair = area and area.parent or Chair:create(chair_id)
-        if getmetatable(chair) == Chair then
-            self:set_order(OrderSitting:create(chair))
-        end
     end
 end
 return BrainPlayer

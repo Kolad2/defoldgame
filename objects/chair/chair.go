@@ -2,6 +2,10 @@ components {
   id: "chair"
   component: "/objects/chair/chair.model"
 }
+components {
+  id: "goregistry"
+  component: "/scripts/tools/goregestry/goregistry.script"
+}
 embedded_components {
   id: "goname"
   type: "goname"

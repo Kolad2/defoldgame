@@ -3,8 +3,11 @@ local GORegistry = require("scripts.tools.goregestry.goregistry")
 function init(self)
 	self.id = go.get_id()
 	self.parent = go.get_parent()
-	local name = go.get("#goname", "text")
-	---@cast name string
+	local name = go.get_name()
+	if not name or not name:find("%S") then
+		name = go.get_type()
+	end
+	assert(name and name:find("%S"), "GORegistry: game object " .. tostring(self.id) .. " requires a non-empty goname or gotype")
 	self.name = name
 	if self.parent then
 		local children = GORegistry:get_children(self.parent)

@@ -1,6 +1,7 @@
 local Wall = require("scripts.world.location.wall.wall")
 local Door = require("scripts.world.location.door.door")
 local Ground = require("scripts.world.location.ground.ground")
+local Chair = require("scripts.objects.chair")
 local GORegistry = require("scripts.tools.goregestry.goregistry")
 
 ---@class Location
@@ -8,6 +9,7 @@ local GORegistry = require("scripts.tools.goregestry.goregistry")
 ---@field walls table<string, Wall>
 ---@field doors table<string, Door> Doors indexed by their attachment bone names.
 ---@field ground Ground
+---@field objects table<string, Chair> Objects indexed by their registered names.
 ---@field private model_url url
 ---@field private navmesh_url url
 local Location = {}
@@ -42,6 +44,19 @@ function Location:init_doors()
         doors[name] = Door:create(door_id)
     end
     return doors
+end
+
+---@private
+---@return table<string, Chair>
+function Location:init_objects()
+    local objects = {}
+    local objects_id = GORegistry:get(self.id, "objects")
+    for name, object_id in pairs(GORegistry:get_children(objects_id) or {}) do
+        if go.get_type(object_id) == "Chair" then
+            objects[name] = Chair:create(object_id)
+        end
+    end
+    return objects
 end
 
 ---@param from vector3 World position.
@@ -95,6 +110,7 @@ function Location:create(id, hierarchy)
     obj.walls = obj:init_walls(hierarchy, "room")
     obj.doors = obj:init_doors()
     obj.ground = Ground:create(GORegistry:get(id, "ground"))
+    obj.objects = obj:init_objects()
     return obj
 end
 
