@@ -12,11 +12,16 @@ Character.__index = Character
 
 ---@param dt number
 function Character:update(dt)
+    -- TODO: Устранить повторные проверки текущего приказа из-за его возможной смены
+    -- внутри movement_controller:update(). Обрабатывать завершение и смену приказа
+    -- после обновления текущего действия, чтобы приказ оставался стабильным во время update.
     local order = self.brain.order
     if order and getmetatable(order) == OrderSitting then
         return
     end
     local moved = self.movement_controller:update(dt)
+    -- Movement completion can resume a sitting order during this same frame.
+    if getmetatable(self.brain.order) == OrderSitting then return end
     local player = self.animation_player
     player:play(moved and player.animation.WALK or player.animation.STAND)
 end
