@@ -1,10 +1,11 @@
 # Правила структуры локации
 
-Указано поле name из goname и id компонента
+Указаны имена GO из поля `name` компонента `goname` и ID компонентов.
 
 ```text
 location.go (Location)
 ├── goname.goname
+├── goregistry.script
 ├── room.model
 ├── navmesh.navmesh
 ├── doors.go
@@ -13,5 +14,8 @@ location.go (Location)
 │   ├── ...
 │   └── door_X.go
 │       └── door.go (Door)
-└── ground.go (Ground)
+├── ground.go (Ground)
+└── objects (встроенный GO)
+    ├── goname.goname (name = objects)
+    └── goregistry.script
 ```

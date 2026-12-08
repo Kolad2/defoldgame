@@ -5,8 +5,8 @@ instances {
   children: "camera"
   children: "character"
   children: "game/world"
-  children: "npc_1"
   children: "lighting"
+  children: "npc_1"
 }
 instances {
   id: "lighting"
@@ -125,7 +125,16 @@ embedded_instances {
 embedded_instances {
   id: "game/world/objects"
   children: "game/world/objects/chair"
-  data: ""
+  data: "components {\n"
+  "  id: \"goregistry\"\n"
+  "  component: \"/scripts/tools/goregestry/goregistry.script\"\n"
+  "}\n"
+  "embedded_components {\n"
+  "  id: \"goname\"\n"
+  "  type: \"goname\"\n"
+  "  data: \"{\\\"name\\\":\\\"objects\\\",\\\"display_in_tree\\\":true}\"\n"
+  "}\n"
+  ""
 }
 embedded_instances {
   id: "game/world/doors/door_1"

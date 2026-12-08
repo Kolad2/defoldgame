@@ -113,5 +113,14 @@ embedded_instances {
 embedded_instances {
   id: "objects"
   children: "objects/chair"
-  data: ""
+  data: "components {\n"
+  "  id: \"goregistry\"\n"
+  "  component: \"/scripts/tools/goregestry/goregistry.script\"\n"
+  "}\n"
+  "embedded_components {\n"
+  "  id: \"goname\"\n"
+  "  type: \"goname\"\n"
+  "  data: \"{\\\"name\\\":\\\"objects\\\",\\\"display_in_tree\\\":true}\"\n"
+  "}\n"
+  ""
 }
