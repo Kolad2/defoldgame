@@ -4,8 +4,6 @@ local Area = require("scripts.area.area")
 local TOUCH = hash("touch")
 
 ---@class GameInput
---- Click subscribers receive (x, y) on the floor: world X and Z respectively.
----@field clicked Observer
 ---@field picked Observer Emits the raycast hit.
 ---@field private game Game
 local GameInput = {}
@@ -18,7 +16,6 @@ function GameInput:create(game)
     ---@type GameInput
     local obj = setmetatable({}, self)
     obj.game = game
-    obj.clicked = Observer:create()
     obj.picked = Observer:create()
     return obj
 end
