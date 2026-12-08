@@ -1,10 +1,10 @@
 require("scripts.character.brain.order.order")
 local Observer = require("scripts.tools.observer")
-local OrderQueue = require("scripts.character.brain.order.order_queue")
+local OrderStack = require("scripts.character.brain.order.order_stack")
 
 ---@class Brain
----@field order Order | nil
----@field order_queue OrderQueue Pending orders, excluding the current order.
+---@field order Order | nil Currently executing order, removed from the stack.
+---@field order_stack OrderStack Pending orders, resumed in LIFO order.
 ---@field got_new_order Observer
 local Brain = {}
 Brain.__index = Brain
@@ -18,6 +18,15 @@ function Brain:create()
     return obj
 end
 
+--- Cancel the previous plan and start a new task for the unit.
+---@param order Order
+function Brain:new_task(order)
+    -- TODO: При необходимости добавить правила прерывания текущего приказа,
+    -- его сохранения для возобновления и обновления стека под новую задачу.
+    self:clear_pending_orders()
+    self:start_order(order)
+end
+
 --- Clear pending orders without changing the currently executing order.
 function Brain:clear_pending_orders()
     self.order_stack:clear()
@@ -25,27 +34,23 @@ end
 
 --- Push a pending order without starting it or interrupting the current order.
 ---@param order Order
-function Brain:set_order(order)
-    self.order_queue:clear()
+function Brain:push_order(order)
+    self.order_stack:push(order)
+end
+
+--- Start this order without changing pending orders; nil leaves the character idle.
+---@param order Order|nil
+function Brain:start_order(order)
     self.order = order
-    self.got_new_order:emit(order)
+    self.got_new_order:emit(self.order)
 end
 
---- Queue an order, starting it immediately when idle.
----@param order Order
-function Brain:add_order(order)
-    self.order_queue:push(order)
-    if self.order == nil then
-        self:complete_order()
-    end
-end
-
---- Finish the current order and start the next pending order, if any.
+--- Finish the current order and start the next pending order, or become idle.
+-- TODO: Заменить complete_order() на обработчик _on_order_complited(), вызываемый
+-- только после фактического выполнения текущего приказа. Нельзя принудительно
+-- завершать невыполненный приказ; отмена новым приказом — отдельное действие.
 function Brain:complete_order()
-    self.order = self.order_queue:pop()
-    if self.order then
-        self.got_new_order:emit(self.order)
-    end
+    self:start_order(self.order_stack:pop())
 end
 
 return Brain
