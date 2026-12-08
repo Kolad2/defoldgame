@@ -28,6 +28,10 @@ function OrderMovePoint:create(character, target_point, target_tolerance)
     return obj
 end
 
+function OrderMovePoint:execute()
+    self.character.movement_controller:move_through({ self.target_point }, self.target_tolerance)
+end
+
 ---@class OrderPatrol : Order
 ---@field from_point vector3 Starting world position.
 ---@field target_point vector3 Target world position.

@@ -64,7 +64,7 @@ function Character:_on_new_order(order)
 
     if order and getmetatable(order) == OrderMovePoint then
         ---@cast order OrderMovePoint
-        self.movement_controller:move_through({ order.target_point }, order.target_tolerance)
+        order:execute()
     elseif order and getmetatable(order) == OrderPatrol then
         ---@cast order OrderPatrol
         self.movement_controller:move_through({ order.from_point, order.target_point })
