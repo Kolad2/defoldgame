@@ -56,7 +56,7 @@ function Character:_on_new_order(order)
         local transform = order.chair:get_sitting_transform()
         local position = vmath.vector3(transform.m03, transform.m13, transform.m23)
         if not self:_is_in_range(position, order.chair.SITTING_DISTANCE) then
-            self.brain:push_order(order)
+            self.brain:add_order(order)
             self.brain:start_order(OrderMovePoint:create(position, order.chair.SITTING_DISTANCE))
             return
         end

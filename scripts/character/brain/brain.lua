@@ -34,7 +34,7 @@ end
 
 --- Push a pending order without starting it or interrupting the current order.
 ---@param order Order
-function Brain:push_order(order)
+function Brain:add_order(order)
     self.order_stack:push(order)
 end
 
