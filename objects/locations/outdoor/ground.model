@@ -1,0 +1,10 @@
+mesh: "/assets/models/ground/ground.glb"
+name: "ground"
+materials {
+  name: "Ground - Simple Dirt 1K"
+  material: "/objects/locations/outdoor/ground.material"
+  textures {
+    sampler: "tex0"
+    texture: "/assets/models/ground/textures/dirt_diff_1k.jpg"
+  }
+}
