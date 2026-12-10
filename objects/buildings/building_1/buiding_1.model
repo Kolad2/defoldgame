@@ -1,0 +1,10 @@
+mesh: "/assets/models/buildings/building_1/building_1.glb"
+name: "buiding_1"
+materials {
+  name: "Building_1_Atlas"
+  material: "/assets/models/buildings/building_1/building_1.glb/materials/Building_1_Atlas_0.material"
+  textures {
+    sampler: "PbrMetallicRoughness_baseColorTexture"
+    texture: "/assets/models/buildings/building_1/building_1.glb/images/building_1_basecolor_0.png"
+  }
+}
