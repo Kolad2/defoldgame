@@ -99,7 +99,7 @@ NavMeshConstructor; после обновления Defold может потре
 2. Откройте коллекцию локации и выберите GO кости, например `location_door_1`.
 3. В Outline: ПКМ по GO → **Add Component** → **BoneAttachment**.
 4. В свойствах компонента задайте **Source**:
-   `/objects/locations/door/door.collection`.
+   `/objects/locations/location_building_1/door/door.collection`.
 5. Нажмите **Attach** и сохраните коллекцию локации.
 
 Корневые GO из шаблона становятся непосредственными детьми кости. Вложенные
@@ -109,8 +109,8 @@ GO сохраняют связи и локальные трансформаци�
 ```text
 location_door_1
 ├── bone_attachment (компонент с Source)
-└── location_door_1/door         → /objects/locations/door/door.go
-    └── location_door_1/door_area → /objects/locations/door/door_area.go
+└── location_door_1/door         → /objects/locations/location_building_1/door/door.go
+    └── location_door_1/door_area → /objects/locations/location_building_1/door/door_area.go
 ```
 
 Результат сразу виден в Outline и сцене редактора. Видимость геометрии и

@@ -10,6 +10,6 @@ embedded_components {
 embedded_components {
   id: "boneattachment"
   type: "boneattachment"
-  data: "{\"source\":\"\\/objects\\/locations\\/location.collection\",\"id-prefix\":\"\"}\n"
+  data: "{\"source\":\"\\/objects\\/locations\\/location_building_1\\/location.collection\",\"id-prefix\":\"\"}\n"
   ""
 }
