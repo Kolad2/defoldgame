@@ -6,11 +6,10 @@ local GORegistry = require("scripts.tools.goregestry.goregistry")
 
 ---@class Location
 ---@field id hash
----@field walls table<string, Wall>
+---@field walls table<string, Wall> Empty when no wall hierarchy is supplied.
 ---@field doors table<string, Door> Doors indexed by their attachment bone names.
 ---@field ground Ground
 ---@field objects table<string, Chair> Objects indexed by their registered names.
----@field private model_url url
 ---@field private navmesh_url url
 local Location = {}
 Location.__index = Location
@@ -21,14 +20,18 @@ local WALL_NAMES = {
 }
 
 ---@private
----@param hierarchy GLBHierarchy
+---@param hierarchy GLBHierarchy|nil
 ---@param component string
 function Location:init_walls(hierarchy, component)
     local walls = {}
+    if not hierarchy then return walls end
+
     for _, name in ipairs(WALL_NAMES) do
         local node = hierarchy:find_node(name)
         local meshes = node and hierarchy:collect_meshes(node) or {}
-        walls[name] = Wall:create(self.id, component, meshes)
+        if #meshes > 0 then
+            walls[name] = Wall:create(self.id, component, meshes)
+        end
     end
     return walls
 end
@@ -76,9 +79,9 @@ end
 --- Show far walls and any corners adjacent to a visible wall.
 ---@param camera_direction vector3 Direction FROM the camera INTO the scene.
 function Location:update_visibility(camera_direction)
+    if not next(self.walls) then return end
     if vmath.length_sqr(camera_direction) < 0.000001 then return end
 
-    go.update_world_transform(self.id)
     local inverse = vmath.inv(go.get_world_transform(self.id))
     local direction = inverse * vmath.vector4(
         camera_direction.x, camera_direction.y, camera_direction.z, 0)
@@ -87,26 +90,25 @@ function Location:update_visibility(camera_direction)
     local right = direction.x >= 0
     local left = direction.x <= 0
 
-    self.walls.wall_down:set_visible(down)
-    self.walls.wall_top:set_visible(top)
-    self.walls.wall_right:set_visible(right)
-    self.walls.wall_left:set_visible(left)
-    self.walls.wall_down_left:set_visible(down or left)
-    self.walls.wall_down_right:set_visible(down or right)
-    self.walls.wall_top_left:set_visible(top or left)
-    self.walls.wall_top_right:set_visible(top or right)
+    local visibility = {
+        wall_down = down, wall_top = top,
+        wall_right = right, wall_left = left,
+        wall_down_left = down or left, wall_down_right = down or right,
+        wall_top_left = top or left, wall_top_right = top or right,
+    }
+    for name, wall in pairs(self.walls) do
+        wall:set_visible(visibility[name])
+    end
 end
 
 ---@param id hash
----@param hierarchy GLBHierarchy
+---@param hierarchy GLBHierarchy|nil Omit to disable wall visibility management.
 ---@return Location
 function Location:create(id, hierarchy)
     ---@type Location
     local obj = setmetatable({}, self)
     obj.id = id
-    obj.model_url = msg.url(nil, id, "room")
     obj.navmesh_url = msg.url(nil, id, "navmesh")
-    -- local available_meshes = model.get_mesh_aabb(obj.model_url)
     obj.walls = obj:init_walls(hierarchy, "room")
     obj.doors = obj:init_doors()
     obj.ground = Ground:create(GORegistry:get(id, "ground"))
