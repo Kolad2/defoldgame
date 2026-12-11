@@ -7,4 +7,9 @@ embedded_instances {
   "  type: \"collectionproxy\"\n"
   "  data: \"collection: \\\"/objects/locations/location_building_1/location.collection\\\"\\n\"\n"
   "}\n"
+  "embedded_components {\n"
+  "  id: \"outdoor\"\n"
+  "  type: \"collectionproxy\"\n"
+  "  data: \"collection: \\\"/objects/locations/outdoor/outdoor.collection\\\"\\n\"\n"
+  "}\n"
 }

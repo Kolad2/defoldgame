@@ -41,7 +41,7 @@ end
 ---@return table<string, Door>
 function Location:init_doors()
     local doors = {}
-    local doors_id = GORegistry:get(self.id, "doors")
+    local doors_id = GORegistry:find(self.id, "doors")
     for name, bone_id in pairs(GORegistry:get_children(doors_id) or {}) do
         local door_id = GORegistry:find(bone_id, "door")
         doors[name] = door_id and Door:create(door_id)
@@ -53,7 +53,7 @@ end
 ---@return table<string, Chair>
 function Location:init_objects()
     local objects = {}
-    local objects_id = GORegistry:get(self.id, "objects")
+    local objects_id = GORegistry:find(self.id, "objects")
     for name, object_id in pairs(GORegistry:get_children(objects_id) or {}) do
         if go.get_type(object_id) == "Chair" then
             objects[name] = Chair:create(object_id)

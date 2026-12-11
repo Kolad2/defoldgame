@@ -5,10 +5,20 @@ local MovementController = require("scripts.character.movement_controller")
 
 ---@class World
 ---@field id hash
----@field location Location
----@field location_ids table<hash, hash>
+---@field location Location|nil
+---@field location_key string|nil
 local World = {}
 World.__index = World
+
+local LOCATIONS = {
+    bar = {
+        collection = "/objects/locations/location_building_1/location.collectionc",
+        hierarchy = "/assets/locations/bar/bar.hierarchy.json",
+    },
+    outdoor = {
+        collection = "/objects/locations/outdoor/outdoor.collectionc",
+    },
+}
 
 ---@return MovementController
 function World:create_movement_controller()
@@ -22,35 +32,46 @@ function World:find_path(from, to)
     return self.location:find_path(from, to)
 end
 
-function World:load_location()
+---@param key string Key in LOCATIONS.
+---@return Location
+function World:load_location(key)
+    local params = assert(LOCATIONS[key], "Unknown location: " .. tostring(key))
+    local hierarchy
+    if params.hierarchy then
+        local scene_data, scene_error = sys.load_resource(params.hierarchy)
+        assert(scene_data, scene_error)
+        hierarchy = GLBHierarchy:from_json(scene_data)
+    end
+
+    self:unload_location()
     local id = self.id
-    collectionfactory.set_prototype(self.factory_url,
-        "/objects/locations/location_building_1/location.collectionc")
+    collectionfactory.set_prototype(self.factory_url, params.collection)
     local ids = collectionfactory.create(self.factory_url,
         go.get_world_position(id), go.get_world_rotation(id), nil, go.get_world_scale(id))
-    local location_id = ids[hash("/location")]
-    local scene_data, scene_error = sys.load_resource("/assets/locations/bar/bar.hierarchy.json")
-    assert(scene_data, scene_error)
-    local hierarchy = GLBHierarchy:from_json(scene_data)
+    local location_id = assert(ids[hash("/location")], "Location collection is missing /location: " .. key)
     local location = Location:create(location_id, hierarchy)
+    go.set_parent(location.id, id, true)
+    GORegistry:register(id, "location", location.id)
+    self.location = location
     return location
 end
 
 function World:unload_location()
+    if not self.location then return end
+    GORegistry:unregister(self.id, "location", self.location.id)
     go.delete(self.location.id, true)
     self.location = nil
 end
 
 ---@param id hash
+---@param location_key string|nil Defaults to "bar".
 ---@return World
 function World:create(id)
     ---@type World
     local obj = setmetatable({}, self)
     obj.id = id
     obj.factory_url = msg.url(nil, id, "collectionfactory")
-    obj.location = obj:load_location()
-    go.set_parent(obj.location.id, obj.id, true)
-    GORegistry:register(id, "location", obj.location.id)
+    obj:load_location("outdoor")
     return obj
 end
 

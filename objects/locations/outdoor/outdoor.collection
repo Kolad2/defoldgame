@@ -15,5 +15,10 @@ instances {
 instances {
   id: "ground"
   prototype: "/objects/locations/outdoor/ground.go"
+  children: "ground_area"
+}
+instances {
+  id: "ground_area"
+  prototype: "/objects/locations/outdoor/walkable_area.go"
 }
 scale_along_z: 0
