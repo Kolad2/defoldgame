@@ -1,6 +1,6 @@
 components {
   id: "collisionobject"
-  component: "/objects/locations/location_building_1/ground/ground_area.collisionobject"
+  component: "/objects/locations/bar/ground/ground_area.collisionobject"
 }
 components {
   id: "goregistry"

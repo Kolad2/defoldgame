@@ -5,7 +5,7 @@ embedded_instances {
   data: "embedded_components {\n"
   "  id: \"bar\"\n"
   "  type: \"collectionproxy\"\n"
-  "  data: \"collection: \\\"/objects/locations/location_building_1/location.collection\\\"\\n\"\n"
+  "  data: \"collection: \\\"/objects/locations/bar/location.collection\\\"\\n\"\n"
   "}\n"
   "embedded_components {\n"
   "  id: \"outdoor\"\n"

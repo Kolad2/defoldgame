@@ -1,6 +1,6 @@
 components {
   id: "room"
-  component: "/objects/locations/location_building_1/bar.model"
+  component: "/objects/locations/bar/bar.model"
 }
 components {
   id: "goregistry"
@@ -9,7 +9,7 @@ components {
 embedded_components {
   id: "ground_attach"
   type: "boneattachment"
-  data: "{\"source\":\"\\/objects\\/locations\\/location_building_1\\/ground\\/ground.collection\",\"id-prefix\":\"\"}\n"
+  data: "{\"source\":\"\\/objects\\/locations\\/bar\\/ground\\/ground.collection\",\"id-prefix\":\"\"}\n"
   ""
 }
 embedded_components {

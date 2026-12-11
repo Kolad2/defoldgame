@@ -2,6 +2,7 @@ local Wall = require("scripts.world.location.wall.wall")
 local Door = require("scripts.world.location.door.door")
 local Ground = require("scripts.world.location.ground.ground")
 local Chair = require("scripts.objects.chair")
+local Building = require("scripts.world.location.building.building")
 local GORegistry = require("scripts.tools.goregestry.goregistry")
 
 ---@class Location
@@ -9,7 +10,7 @@ local GORegistry = require("scripts.tools.goregestry.goregistry")
 ---@field walls table<string, Wall> Empty when no wall hierarchy is supplied.
 ---@field doors table<string, Door> Doors indexed by their attachment bone names.
 ---@field ground Ground
----@field objects table<string, Chair> Objects indexed by their registered names.
+---@field objects table<string, Chair|Building> Objects indexed by their registered names.
 ---@field private navmesh_url url
 local Location = {}
 Location.__index = Location
@@ -50,13 +51,16 @@ function Location:init_doors()
 end
 
 ---@private
----@return table<string, Chair>
+---@return table<string, Chair|Building>
 function Location:init_objects()
     local objects = {}
     local objects_id = GORegistry:find(self.id, "objects")
     for name, object_id in pairs(GORegistry:get_children(objects_id) or {}) do
-        if go.get_type(object_id) == "Chair" then
+        local object_type = go.get_type(object_id)
+        if object_type == "Chair" then
             objects[name] = Chair:create(object_id)
+        elseif object_type == "Building" then
+            objects[name] = Building:create(object_id)
         end
     end
     return objects

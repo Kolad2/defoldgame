@@ -12,7 +12,7 @@ World.__index = World
 
 local LOCATIONS = {
     bar = {
-        collection = "/objects/locations/location_building_1/location.collectionc",
+        collection = "/objects/locations/bar/location.collectionc",
         hierarchy = "/assets/locations/bar/bar.hierarchy.json",
     },
     outdoor = {

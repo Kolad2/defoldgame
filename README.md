@@ -19,7 +19,7 @@ Happy Defolding!
 Для расстановки перемещай объект `character` в плоскости XZ,
 сохраняя Y = 0 и единичный масштаб.
 
-Локация подключена через `objects/locations/location_building_1/location.go` →
+Локация подключена через `objects/locations/bar/location.go` →
 `assets/locations/bar/bar.model` → `bar.glb`. Размер пола — 12 × 10,
 высота стен — 3.2. Пол — одна плоскость на Y = 0. В `bar.model` назначены
 три материала исходной модели: `Floor_Wood_Stylized_256` для пола,

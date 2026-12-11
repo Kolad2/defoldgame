@@ -2,15 +2,8 @@ name: "outdoor"
 instances {
   id: "location"
   prototype: "/objects/locations/outdoor/location.go"
-  children: "building_1"
   children: "ground"
-}
-instances {
-  id: "building_1"
-  prototype: "/objects/locations/outdoor/buildings/building_1/building_1.go"
-  position {
-    x: -9.0
-  }
+  children: "objects"
 }
 instances {
   id: "ground"
@@ -21,4 +14,95 @@ instances {
   id: "ground_area"
   prototype: "/objects/locations/outdoor/walkable_area.go"
 }
+instances {
+  id: "objects/building_1"
+  prototype: "/objects/locations/outdoor/buildings/building_1/building_1.go"
+  children: "objects/building_1/House_Root"
+  position {
+    x: -10.0
+  }
+}
+instances {
+  id: "objects/door"
+  prototype: "/objects/locations/bar/door/door.go"
+  children: "objects/door_area"
+}
+instances {
+  id: "objects/door_area"
+  prototype: "/objects/locations/bar/door/door_area.go"
+}
 scale_along_z: 0
+embedded_instances {
+  id: "objects"
+  children: "objects/building_1"
+  data: "components {\n"
+  "  id: \"goregistry\"\n"
+  "  component: \"/scripts/tools/goregestry/goregistry.script\"\n"
+  "}\n"
+  "embedded_components {\n"
+  "  id: \"goname\"\n"
+  "  type: \"goname\"\n"
+  "  data: \"{\\\"name\\\":\\\"objects\\\",\\\"display_in_tree\\\":true}\"\n"
+  "}\n"
+}
+embedded_instances {
+  id: "objects/building_1/House_Root"
+  children: "objects/building_1/Door_Balcony"
+  children: "objects/building_1/Door_Entrance"
+  data: "components {\n"
+  "  id: \"goregistry\"\n"
+  "  component: \"/scripts/tools/goregestry/goregistry.script\"\n"
+  "}\n"
+  "embedded_components {\n"
+  "  id: \"goname\"\n"
+  "  type: \"goname\"\n"
+  "  data: \"{\\\"name\\\":\\\"doors\\\",\\\"display_in_tree\\\":true}\"\n"
+  "}\n"
+  ""
+  position {
+    x: -0.09523488
+    z: 4.3992696E-7
+  }
+  rotation {
+    x: -4.2146848E-8
+    y: -0.70710677
+    w: 0.7071068
+  }
+}
+embedded_instances {
+  id: "objects/building_1/Door_Balcony"
+  data: "components {\n"
+  "  id: \"goregistry\"\n"
+  "  component: \"/scripts/tools/goregestry/goregistry.script\"\n"
+  "}\n"
+  "embedded_components {\n"
+  "  id: \"goname\"\n"
+  "  type: \"goname\"\n"
+  "  data: \"{\\\"name\\\":\\\"door_balcony\\\",\\\"display_in_tree\\\":true}\"\n"
+  "}\n"
+  ""
+  position {
+    x: -2.7499998
+    y: 3.34
+    z: -3.7150004
+  }
+}
+embedded_instances {
+  id: "objects/building_1/Door_Entrance"
+  children: "objects/door"
+  data: "components {\n"
+  "  id: \"goregistry\"\n"
+  "  component: \"/scripts/tools/goregestry/goregistry.script\"\n"
+  "}\n"
+  "embedded_components {\n"
+  "  id: \"goname\"\n"
+  "  type: \"goname\"\n"
+  "  data: \"{\\\"name\\\":\\\"door_entrance\\\",\\\"display_in_tree\\\":true}\"\n"
+  "}\n"
+  ""
+  position {
+    x: -2.7499998
+    y: 0.27999997
+    z: -3.7100003
+  }
+}

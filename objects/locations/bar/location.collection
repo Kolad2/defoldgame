@@ -1,28 +1,28 @@
 name: "location"
 instances {
   id: "location"
-  prototype: "/objects/locations/location_building_1/location.go"
+  prototype: "/objects/locations/bar/location.go"
   children: "doors"
   children: "location/ground"
   children: "objects"
 }
 instances {
   id: "doors/door_1/door"
-  prototype: "/objects/locations/location_building_1/door/door.go"
+  prototype: "/objects/locations/bar/door/door.go"
   children: "doors/door_1/door_area"
 }
 instances {
   id: "doors/door_1/door_area"
-  prototype: "/objects/locations/location_building_1/door/door_area.go"
+  prototype: "/objects/locations/bar/door/door_area.go"
 }
 instances {
   id: "location/ground"
-  prototype: "/objects/locations/location_building_1/ground/ground.go"
+  prototype: "/objects/locations/bar/ground/ground.go"
   children: "location/ground_area"
 }
 instances {
   id: "location/ground_area"
-  prototype: "/objects/locations/location_building_1/ground/walkable_area.go"
+  prototype: "/objects/locations/bar/ground/walkable_area.go"
 }
 instances {
   id: "objects/chair"

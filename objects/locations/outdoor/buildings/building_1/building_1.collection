@@ -6,12 +6,12 @@ instances {
 }
 instances {
   id: "door"
-  prototype: "/objects/locations/location_building_1/door/door.go"
+  prototype: "/objects/locations/bar/door/door.go"
   children: "door_area"
 }
 instances {
   id: "door_area"
-  prototype: "/objects/locations/location_building_1/door/door_area.go"
+  prototype: "/objects/locations/bar/door/door_area.go"
 }
 scale_along_z: 0
 embedded_instances {
