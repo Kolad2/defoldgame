@@ -7,3 +7,8 @@ embedded_components {
   type: "goname"
   data: "{\"name\":\"door\",\"display_in_tree\":true}"
 }
+embedded_components {
+  id: "gotype"
+  type: "gotype"
+  data: "{\"type\":\"Door\",\"display_in_tree\":true}"
+}

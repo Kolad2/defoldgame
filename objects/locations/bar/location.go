@@ -15,7 +15,12 @@ embedded_components {
 embedded_components {
   id: "goname"
   type: "goname"
-  data: "{\"name\":\"location\",\"display_in_tree\":true}"
+  data: "{\"name\":\"bar\",\"display_in_tree\":true}"
+}
+embedded_components {
+  id: "gotype"
+  type: "gotype"
+  data: "{\"type\":\"Location\",\"display_in_tree\":true}"
 }
 embedded_components {
   id: "navmesh"
