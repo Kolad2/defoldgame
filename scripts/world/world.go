@@ -8,12 +8,6 @@ embedded_components {
   data: "{\"name\":\"world\",\"display_in_tree\":true}"
 }
 embedded_components {
-  id: "boneattachment"
-  type: "boneattachment"
-  data: "{\"source\":\"\\/objects\\/locations\\/location_building_1\\/location.collection\",\"id-prefix\":\"\"}\n"
-  ""
-}
-embedded_components {
   id: "collectionfactory"
   type: "collectionfactory"
   data: "prototype: \"/scripts/world/location_resources.collection\"\n"
