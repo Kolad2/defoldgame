@@ -49,10 +49,16 @@ struct Component {
     NavMesh* navigation;
     dmGraphics::HVertexBuffer buffers[2];
     dmRender::RenderObject objects[2];
+    dmRender::HRenderItem render_items[2];
     dmVMath::Matrix4 local_transform;
     bool enabled, added;
 };
-struct World { std::vector<Component*> components; };
+struct World {
+    std::vector<Component*> components;
+    dmRender::HRenderContext render;
+    dmRender::HRenderItemDispatch dispatch;
+};
+void Dispatch(const dmRender::RenderListDispatchParams& p);
 
 void ReleaseResource(dmResource::HFactory factory,Resource* r) {
     if (!r) return;
@@ -103,10 +109,16 @@ ResourceResult RegisterResource(HResourceTypeContext context,HResourceType type)
     return (ResourceResult)dmResource::SetupType(context,type,0,PreloadResource,CreateResource,0,DestroyResource,RecreateResource);
 }
 dmGameObject::CreateResult NewWorld(const dmGameObject::ComponentNewWorldParams& p) {
-    *p.m_World=new World; return dmGameObject::CREATE_RESULT_OK;
+    World* world=new World;
+    world->render=static_cast<Context*>(p.m_Context)->render;
+    world->dispatch=dmRender::RegisterRenderListDispatch(world->render,Dispatch,0,0);
+    if (!world->dispatch) { delete world; return dmGameObject::CREATE_RESULT_UNKNOWN_ERROR; }
+    *p.m_World=world; return dmGameObject::CREATE_RESULT_OK;
 }
 dmGameObject::CreateResult DeleteWorld(const dmGameObject::ComponentDeleteWorldParams& p) {
-    delete static_cast<World*>(p.m_World); return dmGameObject::CREATE_RESULT_OK;
+    World* world=static_cast<World*>(p.m_World);
+    dmRender::UnregisterRenderListDispatch(world->render,world->dispatch);
+    delete world; return dmGameObject::CREATE_RESULT_OK;
 }
 void Upload(Component* c,Context* context) {
     const std::vector<float>* arrays[]={&c->resource->geometry.triangles,&c->resource->geometry.lines};
@@ -123,6 +135,14 @@ void Upload(Component* c,Context* context) {
         object.m_DestinationBlendFactorAlpha=dmGraphics::BLEND_FACTOR_ONE_MINUS_SRC_ALPHA;
     }
 }
+void ReleaseComponent(Component* c,Context* context) {
+    for (int i=0;i<2;++i) {
+        if (c->render_items[i]) dmRender::DeleteRenderItem(context->render,c->render_items[i]);
+        dmGraphics::DeleteVertexBuffer(c->buffers[i]);
+        dmRender::DeleteNamedConstantBuffer(c->objects[i].m_ConstantBuffer);
+    }
+    DestroyNavigation(c->navigation); delete c;
+}
 dmGameObject::CreateResult CreateComponent(const dmGameObject::ComponentCreateParams& p) {
     Component* c=new Component; c->resource=static_cast<Resource*>(p.m_Resource);
     c->navigation=CreateNavigation(c->resource->mesh,false);
@@ -133,16 +153,21 @@ dmGameObject::CreateResult CreateComponent(const dmGameObject::ComponentCreatePa
     c->local_transform=dmTransform::ToMatrix4(local);
     c->navigation->local_transform=c->local_transform; c->navigation->settings=&c->resource->settings;
     c->enabled=true; c->added=false;
-    for (int i=0;i<2;++i) { c->buffers[i]=0; c->objects[i].m_ConstantBuffer=dmRender::NewNamedConstantBuffer(); }
-    Upload(c,static_cast<Context*>(p.m_Context));
-    static_cast<World*>(p.m_World)->components.push_back(c); *p.m_UserData=reinterpret_cast<uintptr_t>(c);
+    for (int i=0;i<2;++i) { c->buffers[i]=0; c->render_items[i]=0; c->objects[i].m_ConstantBuffer=dmRender::NewNamedConstantBuffer(); }
+    Context* context=static_cast<Context*>(p.m_Context); World* world=static_cast<World*>(p.m_World);
+    Upload(c,context);
+    for (int i=0;i<2;++i) {
+        c->render_items[i]=dmRender::NewRenderItem(context->render,world->dispatch,reinterpret_cast<uint64_t>(&c->objects[i]));
+        if (!c->render_items[i]) { ReleaseComponent(c,context); return dmGameObject::CREATE_RESULT_UNKNOWN_ERROR; }
+        dmRender::SetOrder(context->render,c->render_items[i],dmRender::RENDER_ORDER_AFTER_WORLD,i);
+    }
+    world->components.push_back(c); *p.m_UserData=reinterpret_cast<uintptr_t>(c);
     return dmGameObject::CREATE_RESULT_OK;
 }
 dmGameObject::CreateResult DestroyComponent(const dmGameObject::ComponentDestroyParams& p) {
     Component* c=reinterpret_cast<Component*>(*p.m_UserData); World* world=static_cast<World*>(p.m_World);
-    world->components.erase(std::find(world->components.begin(),world->components.end(),c)); DestroyNavigation(c->navigation);
-    for (int i=0;i<2;++i) { dmGraphics::DeleteVertexBuffer(c->buffers[i]); dmRender::DeleteNamedConstantBuffer(c->objects[i].m_ConstantBuffer); }
-    delete c; return dmGameObject::CREATE_RESULT_OK;
+    world->components.erase(std::find(world->components.begin(),world->components.end(),c));
+    ReleaseComponent(c,static_cast<Context*>(p.m_Context)); return dmGameObject::CREATE_RESULT_OK;
 }
 dmGameObject::CreateResult AddToUpdate(const dmGameObject::ComponentAddToUpdateParams& p) {
     reinterpret_cast<Component*>(*p.m_UserData)->added=true; return dmGameObject::CREATE_RESULT_OK;
@@ -168,24 +193,27 @@ void Dispatch(const dmRender::RenderListDispatchParams& p) {
 }
 dmGameObject::UpdateResult Render(const dmGameObject::ComponentsRenderParams& p) {
     World* world=static_cast<World*>(p.m_World); Context* context=static_cast<Context*>(p.m_Context);
-    dmRender::HRenderListDispatch dispatch=dmRender::RenderListMakeDispatch(context->render,Dispatch,0);
     for (Component* c:world->components) {
-        if (!c->enabled || !c->added || !c->navigation || !c->navigation->debug_enabled) continue;
+        if (!c->enabled || !c->added || !c->navigation || !c->navigation->debug_enabled) {
+            for (auto item:c->render_items) dmRender::Enable(context->render,item,false);
+            continue;
+        }
         const DetourExtension::DebugSettings& settings=c->resource->settings;
         dmVMath::Matrix4 transform=NavigationTransform(c->navigation)*dmVMath::Matrix4::translation(dmVMath::Vector3(0,settings.offset,0));
         for (int i=0;i<2;++i) {
-            if ((i==0 ? !settings.surface : !settings.edges) || !c->objects[i].m_VertexCount) continue;
+            auto item=c->render_items[i];
+            bool visible=(i==0 ? settings.surface : settings.edges) && c->objects[i].m_VertexCount;
+            dmRender::Enable(context->render,item,visible);
+            if (!visible) continue;
             dmRender::RenderObject& object=c->objects[i]; object.m_WorldTransform=transform;
             object.m_Material=c->resource->materials[settings.xray ? 1 : 0]->m_Material;
             dmVMath::Vector4 tint(settings.color[0],settings.color[1],settings.color[2],settings.color[3]*(i==0 ? settings.opacity : 1.0f));
             dmRender::SetNamedConstant(object.m_ConstantBuffer,dmHashString64("tint"),&tint,1);
-            dmRender::RenderListEntry* entry=dmRender::RenderListAlloc(context->render,1);
-            entry->m_WorldPosition=dmVMath::Point3(transform.getTranslation()); entry->m_UserData=reinterpret_cast<uint64_t>(&object);
-            entry->m_TagListKey=dmRender::GetMaterialTagListKey(object.m_Material); entry->m_BatchKey=0;
-            entry->m_MajorOrder=dmRender::RENDER_ORDER_AFTER_WORLD; entry->m_Order=i; entry->m_MinorOrder=0; entry->m_Dispatch=dispatch;
-            dmRender::RenderListSubmit(context->render,entry,entry+1);
+            dmRender::SetWorldTransform(context->render,item,transform);
+            dmRender::SetMaterial(context->render,item,object.m_Material);
         }
     }
+    dmRender::SubmitRenderListDispatch(context->render,world->dispatch);
     return dmGameObject::UPDATE_RESULT_OK;
 }
 dmGameObject::Result RegisterComponent(const dmGameObject::ComponentTypeCreateCtx* p,dmGameObject::ComponentType* type) {

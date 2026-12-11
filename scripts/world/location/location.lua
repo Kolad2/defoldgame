@@ -40,8 +40,8 @@ function Location:init_doors()
     local doors = {}
     local doors_id = GORegistry:get(self.id, "doors")
     for name, bone_id in pairs(GORegistry:get_children(doors_id) or {}) do
-        local door_id = GORegistry:get(bone_id, "door")
-        doors[name] = Door:create(door_id)
+        local door_id = GORegistry:find(bone_id, "door")
+        doors[name] = door_id and Door:create(door_id)
     end
     return doors
 end

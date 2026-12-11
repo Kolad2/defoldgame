@@ -41,6 +41,7 @@ struct Part {
     dmGameSystem::ModelResource* model;
     std::vector<uint32_t> bone_map;
     std::vector<dmRender::RenderObject> draws;
+    std::vector<dmRender::HRenderItem> render_items;
     dmRender::HNamedConstantBuffer constants;
     bool owned;
     Part():model(0),constants(0),owned(false) {}
@@ -48,6 +49,8 @@ struct Part {
 struct Component {
     Resource* resource;
     dmResource::HFactory factory;
+    dmRender::HRenderContext render;
+    dmRender::HRenderItemDispatch dispatch;
     dmGameObject::HInstance owner;
     dmVMath::Matrix4 local;
     dmRig::HRigInstance rig;
@@ -58,8 +61,11 @@ struct Component {
 };
 struct World {
     dmRig::HRigContext rig_context;
+    dmRender::HRenderContext render;
+    dmRender::HRenderItemDispatch dispatch;
     std::vector<Component*> components;
 };
+void Dispatch(const dmRender::RenderListDispatchParams& p);
 
 bool ValidPartId(const std::string& id) {
     if(id.empty()) return false;
@@ -129,6 +135,8 @@ ResourceResult RegisterResource(HResourceTypeContext context,HResourceType type)
 }
 
 void ClearPart(Component* c,Part& part) {
+    for(auto item:part.render_items) dmRender::DeleteRenderItem(c->render,item);
+    part.render_items.clear();
     if(part.constants) dmRender::DeleteNamedConstantBuffer(part.constants);
     if(part.owned && part.model) dmResource::Release(c->factory,part.model);
     part.model=0; part.constants=0; part.owned=false; part.bone_map.clear(); part.draws.clear();
@@ -215,6 +223,12 @@ bool SetupPart(Component* c,Part& part,dmGameSystem::ModelResource* model,Contex
             if(unit<dmRender::RenderObject::MAX_TEXTURE_COUNT && material.m_Textures[j].m_Texture)
                 draw.m_Textures[unit]=material.m_Textures[j].m_Texture->m_Texture;
         }
+        // draws is sized once above; these addresses stay valid until ClearPart.
+        auto item=dmRender::NewRenderItem(c->render,c->dispatch,(uint64_t)&draw);
+        if(!item) { error="Could not allocate a character render item"; ClearPart(c,part); return false; }
+        part.render_items.push_back(item);
+        dmRender::SetMaterial(c->render,item,draw.m_Material);
+        dmRender::SetOrder(c->render,item,dmRender::RENDER_ORDER_WORLD,0);
     }
     return true;
 }
@@ -222,10 +236,15 @@ bool SetupPart(Component* c,Part& part,dmGameSystem::ModelResource* model,Contex
 dmGameObject::CreateResult NewWorld(const dmGameObject::ComponentNewWorldParams& p) {
     World* world=new World; dmRig::NewContextParams params={}; params.m_MaxRigInstanceCount=256;
     if(dmRig::NewContext(params,&world->rig_context)!=dmRig::RESULT_OK) { delete world; return dmGameObject::CREATE_RESULT_UNKNOWN_ERROR; }
+    world->render=((Context*)p.m_Context)->render;
+    world->dispatch=dmRender::RegisterRenderListDispatch(world->render,Dispatch,0,0);
+    if(!world->dispatch) { dmRig::DeleteContext(world->rig_context); delete world; return dmGameObject::CREATE_RESULT_UNKNOWN_ERROR; }
     *p.m_World=world; return dmGameObject::CREATE_RESULT_OK;
 }
 dmGameObject::CreateResult DeleteWorld(const dmGameObject::ComponentDeleteWorldParams& p) {
-    World* world=(World*)p.m_World; dmRig::DeleteContext(world->rig_context); delete world; return dmGameObject::CREATE_RESULT_OK;
+    World* world=(World*)p.m_World;
+    dmRender::UnregisterRenderListDispatch(world->render,world->dispatch);
+    dmRig::DeleteContext(world->rig_context); delete world; return dmGameObject::CREATE_RESULT_OK;
 }
 dmGameObject::CreateResult Create(const dmGameObject::ComponentCreateParams& p) {
     Component* c=new Component; c->resource=(Resource*)p.m_Resource; c->owner=p.m_Instance;
@@ -233,6 +252,8 @@ dmGameObject::CreateResult Create(const dmGameObject::ComponentCreateParams& p) 
     dmTransform::Transform local; local.SetTranslation(dmVMath::Vector3(p.m_Position)); local.SetRotation(p.m_Rotation); local.SetScale(p.m_Scale);
     c->local=dmTransform::ToMatrix4(local); std::string error;
     Context* context=(Context*)p.m_Context;
+    World* world=(World*)p.m_World;
+    c->render=context->render; c->dispatch=world->dispatch;
     for(const auto& part:c->resource->parts) {
         if(!SetupPart(c,c->parts[part.id],part.model,context,error)) {
             dmLogError("SharedCharacter part '%s': %s",part.id.c_str(),error.c_str()); ClearParts(c); delete c; return dmGameObject::CREATE_RESULT_UNKNOWN_ERROR;
@@ -246,7 +267,6 @@ dmGameObject::CreateResult Create(const dmGameObject::ComponentCreateParams& p) 
     params.m_AnimationSet=scene->m_AnimationSetRes ? scene->m_AnimationSetRes->m_AnimationSet : 0;
     params.m_DefaultAnimation=c->resource->animation.empty()?0:dmHashString64(c->resource->animation.c_str());
     params.m_ForceAnimatePose=true;
-    World* world=(World*)p.m_World;
     if(dmRig::InstanceCreate(world->rig_context,params,&c->rig)!=dmRig::RESULT_OK) {
         ClearParts(c); delete c; return dmGameObject::CREATE_RESULT_UNKNOWN_ERROR;
     }
@@ -278,7 +298,7 @@ void Dispatch(const dmRender::RenderListDispatchParams& p) {
     if(p.m_Operation!=dmRender::RENDER_LIST_OPERATION_BATCH) return;
     for(uint32_t* i=p.m_Begin;i!=p.m_End;++i) dmRender::AddToRender(p.m_Context,(dmRender::RenderObject*)p.m_Buf[*i].m_UserData);
 }
-void DrawPart(Component* c,Part& part,Context* context,dmRender::HRenderListDispatch dispatch) {
+void DrawPart(Component* c,Part& part,Context* context) {
     if(!part.model) return;
     dmArray<dmRig::BonePose>* pose=dmRig::GetPose(c->rig);
     dmVMath::Vector4 palette[MAX_BONES*4];
@@ -293,19 +313,22 @@ void DrawPart(Component* c,Part& part,Context* context,dmRender::HRenderListDisp
     for(uint32_t i=0;i<part.draws.size();++i) {
         dmRender::RenderObject& draw=part.draws[i];
         draw.m_WorldTransform=world*dmTransform::ToMatrix4(part.model->m_Meshes[i].m_Model->m_Local);
-        dmRender::RenderListEntry* entry=dmRender::RenderListAlloc(context->render,1);
-        entry->m_WorldPosition=dmVMath::Point3(draw.m_WorldTransform.getTranslation()); entry->m_UserData=(uint64_t)&draw;
-        entry->m_TagListKey=dmRender::GetMaterialTagListKey(draw.m_Material); entry->m_BatchKey=0;
-        entry->m_MajorOrder=dmRender::RENDER_ORDER_WORLD; entry->m_Order=0; entry->m_MinorOrder=0; entry->m_Dispatch=dispatch;
-        dmRender::RenderListSubmit(context->render,entry,entry+1);
+        auto item=part.render_items[i];
+        dmRender::SetWorldTransform(context->render,item,draw.m_WorldTransform);
+        dmRender::SetMaterial(context->render,item,draw.m_Material);
+        dmRender::Enable(context->render,item,true);
     }
 }
 dmGameObject::UpdateResult Render(const dmGameObject::ComponentsRenderParams& p) {
     Context* context=(Context*)p.m_Context;
-    auto dispatch=dmRender::RenderListMakeDispatch(context->render,Dispatch,0);
-    for(Component* c:((World*)p.m_World)->components) if(c->enabled&&c->added) {
-        for(auto& part:c->parts) DrawPart(c,part.second,context,dispatch);
+    World* world=(World*)p.m_World;
+    for(Component* c:world->components) {
+        for(auto& part:c->parts) {
+            if(c->enabled&&c->added) DrawPart(c,part.second,context);
+            else for(auto item:part.second.render_items) dmRender::Enable(context->render,item,false);
+        }
     }
+    dmRender::SubmitRenderListDispatch(context->render,world->dispatch);
     return dmGameObject::UPDATE_RESULT_OK;
 }
 Context* g_Context=0;

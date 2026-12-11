@@ -24,10 +24,17 @@ end
 
 ---@param id hash Parent game object id.
 ---@param name string
+---@return hash|nil
+function GORegistry:find(id, name)
+    local children = children_by_id[id]
+    return children and children[name]
+end
+
+---@param id hash Parent game object id.
+---@param name string
 ---@return hash
 function GORegistry:get(id, name)
-    local children = children_by_id[id]
-    local child_id = children and children[name]
+    local child_id = self:find(id, name)
     assert(child_id ~= nil,
         "GORegistry: child '" .. tostring(name) .. "' is not registered for parent " .. tostring(id))
     return child_id

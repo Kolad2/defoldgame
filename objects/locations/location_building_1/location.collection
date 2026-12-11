@@ -16,15 +16,6 @@ instances {
   prototype: "/objects/locations/location_building_1/door/door_area.go"
 }
 instances {
-  id: "doors/door_2/door"
-  prototype: "/objects/locations/location_building_1/door/door.go"
-  children: "doors/door_2/door_area"
-}
-instances {
-  id: "doors/door_2/door_area"
-  prototype: "/objects/locations/location_building_1/door/door_area.go"
-}
-instances {
   id: "location/ground"
   prototype: "/objects/locations/location_building_1/ground/ground.go"
   children: "location/ground_area"
@@ -91,7 +82,6 @@ embedded_instances {
 }
 embedded_instances {
   id: "doors/door_2"
-  children: "doors/door_2/door"
   data: "components {\n"
   "  id: \"goregistry\"\n"
   "  component: \"/scripts/tools/goregestry/goregistry.script\"\n"

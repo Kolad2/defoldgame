@@ -26,14 +26,19 @@ function World:load_location()
     local id = self.id
     collectionfactory.set_prototype(self.factory_url,
         "/objects/locations/location_building_1/location.collectionc")
-    local location_ids = collectionfactory.create(self.factory_url,
+    local ids = collectionfactory.create(self.factory_url,
         go.get_world_position(id), go.get_world_rotation(id), nil, go.get_world_scale(id))
-    local location_id = location_ids[hash("/location")]
+    local location_id = ids[hash("/location")]
     local scene_data, scene_error = sys.load_resource("/assets/locations/bar/bar.hierarchy.json")
     assert(scene_data, scene_error)
     local hierarchy = GLBHierarchy:from_json(scene_data)
     local location = Location:create(location_id, hierarchy)
     return location
+end
+
+function World:unload_location()
+    go.delete(self.location.id, true)
+    self.location = nil
 end
 
 ---@param id hash
