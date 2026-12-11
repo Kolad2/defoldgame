@@ -7,7 +7,7 @@ instances {
 }
 instances {
   id: "building_1"
-  prototype: "/objects/buildings/building_1/building_1.go"
+  prototype: "/objects/locations/outdoor/buildings/building_1/building_1.go"
   position {
     x: -9.0
   }

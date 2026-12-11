@@ -1,0 +1,77 @@
+name: "building_1"
+instances {
+  id: "building_1"
+  prototype: "/objects/locations/outdoor/buildings/building_1/building_1.go"
+  children: "building_1/House_Root"
+}
+instances {
+  id: "door"
+  prototype: "/objects/locations/location_building_1/door/door.go"
+  children: "door_area"
+}
+instances {
+  id: "door_area"
+  prototype: "/objects/locations/location_building_1/door/door_area.go"
+}
+scale_along_z: 0
+embedded_instances {
+  id: "building_1/House_Root"
+  children: "building_1/Door_Balcony"
+  children: "building_1/Door_Entrance"
+  data: "components {\n"
+  "  id: \"goregistry\"\n"
+  "  component: \"/scripts/tools/goregestry/goregistry.script\"\n"
+  "}\n"
+  "embedded_components {\n"
+  "  id: \"goname\"\n"
+  "  type: \"goname\"\n"
+  "  data: \"{\\\"name\\\":\\\"doors\\\",\\\"display_in_tree\\\":true}\"\n"
+  "}\n"
+  ""
+  position {
+    x: -0.09523488
+    z: 4.3992696E-7
+  }
+  rotation {
+    x: -4.2146848E-8
+    y: -0.70710677
+    w: 0.7071068
+  }
+}
+embedded_instances {
+  id: "building_1/Door_Balcony"
+  data: "components {\n"
+  "  id: \"goregistry\"\n"
+  "  component: \"/scripts/tools/goregestry/goregistry.script\"\n"
+  "}\n"
+  "embedded_components {\n"
+  "  id: \"goname\"\n"
+  "  type: \"goname\"\n"
+  "  data: \"{\\\"name\\\":\\\"door_balcony\\\",\\\"display_in_tree\\\":true}\"\n"
+  "}\n"
+  ""
+  position {
+    x: -2.7499998
+    y: 3.34
+    z: -3.7150004
+  }
+}
+embedded_instances {
+  id: "building_1/Door_Entrance"
+  children: "door"
+  data: "components {\n"
+  "  id: \"goregistry\"\n"
+  "  component: \"/scripts/tools/goregestry/goregistry.script\"\n"
+  "}\n"
+  "embedded_components {\n"
+  "  id: \"goname\"\n"
+  "  type: \"goname\"\n"
+  "  data: \"{\\\"name\\\":\\\"door_entrance\\\",\\\"display_in_tree\\\":true}\"\n"
+  "}\n"
+  ""
+  position {
+    x: -2.7499998
+    y: 0.27999997
+    z: -3.7100003
+  }
+}
