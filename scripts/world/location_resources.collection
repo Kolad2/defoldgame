@@ -1,0 +1,10 @@
+name: "location_resources"
+scale_along_z: 1
+embedded_instances {
+  id: "resources"
+  data: "embedded_components {\n"
+  "  id: \"bar\"\n"
+  "  type: \"collectionproxy\"\n"
+  "  data: \"collection: \\\"/objects/locations/location_building_1/location.collection\\\"\\n\"\n"
+  "}\n"
+}

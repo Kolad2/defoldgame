@@ -9,14 +9,11 @@ instances {
   id: "building_1"
   prototype: "/objects/buildings/building_1/building_1.go"
   position {
-    x: -6.0
+    x: -9.0
   }
 }
 instances {
   id: "ground"
   prototype: "/objects/locations/outdoor/ground.go"
-  position {
-    z: -10.352242
-  }
 }
 scale_along_z: 0
