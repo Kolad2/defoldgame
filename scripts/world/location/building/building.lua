@@ -25,6 +25,7 @@ function Building:create(id)
     ---@type Building
     local obj = setmetatable({}, self)
     obj.id = id
+    obj.name = go.get_name(id)
     obj.doors = obj:init_doors()
     return obj
 end
