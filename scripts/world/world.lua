@@ -2,10 +2,12 @@ local Location = require("scripts.world.location.location")
 local GLBHierarchy = require("scripts.tools.glb_hierarchy")
 local GORegistry = require("scripts.tools.goregestry.goregistry")
 local MovementController = require("scripts.character.movement_controller")
+local TransitionRegistry = require("scripts.world.trainsition_registry")
 
 ---@class World
 ---@field id hash
 ---@field location Location|nil
+---@field transition_registry TransitionRegistry
 ---@field location_key string|nil
 local World = {}
 World.__index = World
@@ -70,6 +72,7 @@ function World:create(id)
     ---@type World
     local obj = setmetatable({}, self)
     obj.id = id
+    obj.transition_registry = TransitionRegistry:create()
     obj.factory_url = msg.url(nil, id, "collectionfactory")
     obj:load_location("outdoor")
     return obj

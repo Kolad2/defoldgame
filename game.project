@@ -26,7 +26,7 @@ scale_mode = stretch
 title = Project1
 dependencies#0 = https://github.com/Insality/druid/archive/refs/tags/1.4.0.zip
 dependencies#1 = https://github.com/Insality/defold-event/archive/refs/tags/21.zip
-custom_resources = /assets/locations/bar/bar.hierarchy.json
+custom_resources = /assets/locations/bar/bar.hierarchy.json,/objects/transitions.json
 
 
 

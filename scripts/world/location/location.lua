@@ -7,6 +7,7 @@ local GORegistry = require("scripts.tools.goregestry.goregistry")
 
 ---@class Location
 ---@field id hash
+---@field name string Name from the goname component.
 ---@field walls table<string, Wall> Empty when no wall hierarchy is supplied.
 ---@field doors table<string, Door> Doors indexed by their attachment bone names.
 ---@field ground Ground
@@ -112,6 +113,8 @@ function Location:create(id, hierarchy)
     ---@type Location
     local obj = setmetatable({}, self)
     obj.id = id
+    -- TODO: Продумать выбор имени, если объект привязан к кости: использовать имя объекта или точки крепления.
+    obj.name = go.get_name(id)
     obj.navmesh_url = msg.url(nil, id, "navmesh")
     obj.walls = obj:init_walls(hierarchy, "room")
     obj.doors = obj:init_doors()

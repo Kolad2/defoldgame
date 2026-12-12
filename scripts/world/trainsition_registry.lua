@@ -4,14 +4,18 @@
 ---
 
 ---@class TransitionRegistry
+---@field transitions table<string, string[]>
 local TransitionRegistry = {}
 TransitionRegistry.__index = TransitionRegistry
 
 ---@return TransitionRegistry
 function TransitionRegistry:create()
+    local data, err = sys.load_resource("/objects/transitions.json")
+    assert(data, err)
+
     ---@type TransitionRegistry
     local obj = setmetatable({}, self)
-    -- obj.trainsitions = []
+    obj.transitions = json.decode(data)
     return obj
 end
 

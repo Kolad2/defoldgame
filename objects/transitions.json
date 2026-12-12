@@ -1,0 +1,4 @@
+{
+    "bar/door_1": ["outdoor", "building_1", "door_entrance"],
+    "outdoor/building_1/door_entrance": ["bar", "door_1"]
+}
