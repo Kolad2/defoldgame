@@ -16,6 +16,11 @@ function Area:get_by_id(id)
     return registry:get(id)
 end
 
+---@param id hash
+function Area:unregister(id)
+    registry:remove(id)
+end
+
 ---@param from vector3 Ray start in world coordinates.
 ---@param to vector3 Ray end in world coordinates.
 ---@return message.physics.ray_cast_response|nil

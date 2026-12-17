@@ -127,7 +127,8 @@ python tools/generate_glb_hierarchy.py assets/locations/bar/bar.glb
 
 Конфигурации вызывают `tools/defold.ps1`, который использует Bob и Java из
 установленного Defold. Открывать редактор Defold для сборки не требуется.
-Результат сохраняется в `build/pycharm`, отдельно от сборки редактора.
+Для запуска из PyCharm Bob собирает ресурсы в `build/pycharm/loose`.
+Игра читает их напрямую. Старый архив из `build/pycharm` при этом не используется.
 
 По умолчанию установка Defold ищется по пути `../../Defold` относительно
 проекта. При переносе проекта задай переменную окружения `DEFOLD_HOME`

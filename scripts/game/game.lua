@@ -37,13 +37,16 @@ function Game:init(ids)
     self.units:add(self.char)
     self.units:add(unit)
 
-    -- Calculate initial visibility once; update explicitly when the camera changes.
+    -- Reuse the camera direction when loading a new location.
     local component = msg.url(self.camera.camera_url)
     local camera_go = msg.url(component.socket, component.path, nil)
     go.update_world_transform(camera_go)
     local rotation = go.get_world_rotation(camera_go)
     local direction = vmath.rotate(rotation, vmath.vector3(0, 0, -1))
     self.world.location:update_visibility(direction)
+    self.world.location_loaded:subscribe(function(location)
+        location:update_visibility(direction)
+    end)
 
     msg.post(".", "acquire_input_focus")
 end

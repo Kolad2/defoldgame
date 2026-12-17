@@ -9,7 +9,7 @@ local TransitionPoint = require("scripts.world.location.door.trainsition_point")
 ---@field area Area
 ---@field transition_point TransitionPoint
 ---@field clicked Observer
----@field request_trainsition Observer
+---@field request_trainsition Observer Emits the destination TransitionPoint.
 local Door = {}
 Door.__index = Door
 
@@ -27,6 +27,13 @@ function Door:create(id)
     obj.area.parent = obj
     obj.clicked = Observer:create()
     obj.request_trainsition = Observer:create()
+    -- TODO: Заменить мгновенный переход по клику на приказ подойти к двери
+    -- и после смены локации поставить персонажа у целевого object_id.
+    obj.clicked:subscribe(function()
+        if obj.transition_point:is_configured() then
+            obj.request_trainsition:emit(obj.transition_point)
+        end
+    end)
     return obj
 end
 

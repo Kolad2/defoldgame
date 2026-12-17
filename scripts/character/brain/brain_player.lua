@@ -2,6 +2,7 @@ require("scripts.character.brain.order.order")
 local Brain = require("scripts.character.brain.brain")
 local Area = require("scripts.area.area")
 local Chair = require("scripts.objects.chair")
+local Door = require("scripts.world.location.door.door")
 
 ---@class BrainPlayer : Brain
 ---@field private input GameInput
@@ -25,6 +26,10 @@ end
 function BrainPlayer:_on_player_picked(hit)
     local area = Area:get_by_id(hit.id)
     local object = area and area.parent
+    if getmetatable(object) == Door then
+        object.clicked:notify()
+        return
+    end
     if getmetatable(object) == Chair then
         self:new_task(OrderSit:create(self.character, object))
         return

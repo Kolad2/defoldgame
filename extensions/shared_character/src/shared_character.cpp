@@ -211,10 +211,13 @@ bool SetupPart(Component* c,Part& part,dmGameSystem::ModelResource* model,Contex
         const MaterialInfo& material=model->m_Materials[mesh.m_Mesh->m_MaterialIndex];
         dmRender::RenderObject& draw=part.draws[i]; draw.Init();
         draw.m_Material=c->resource->material->m_Material;
+        // Defold 1.14.2 packs multiple meshes into shared vertex and index buffers.
         draw.m_VertexBuffer=mesh.m_Buffers->m_VertexBuffer;
+        draw.m_VertexBufferOffsets[0]=mesh.m_Buffers->m_VertexBufferOffset;
         draw.m_VertexDeclaration=context->declaration;
         draw.m_IndexBuffer=mesh.m_Buffers->m_IndexBuffer;
         draw.m_IndexType=mesh.m_Buffers->m_IndexBufferElementType;
+        draw.m_VertexStart=mesh.m_Buffers->m_IndexBufferOffset;
         draw.m_VertexCount=mesh.m_Buffers->m_IndexCount;
         draw.m_PrimitiveType=dmGraphics::PRIMITIVE_TRIANGLES;
         draw.m_ConstantBuffer=part.constants;

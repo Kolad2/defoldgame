@@ -1,4 +1,6 @@
 local Location = require("scripts.world.location.location")
+local Area = require("scripts.area.area")
+local Observer = require("scripts.tools.observer")
 local GLBHierarchy = require("scripts.tools.glb_hierarchy")
 local GORegistry = require("scripts.tools.goregestry.goregistry")
 local MovementController = require("scripts.character.movement_controller")
@@ -7,10 +9,11 @@ local TransitionRegistry = require("scripts.world.trainsition_registry")
 ---@class World
 ---@field id hash
 ---@field location Location|nil
+---@field location_loaded Observer Emits the initialized Location.
 ---@field transition_registry TransitionRegistry
 ---@field location_key string|nil
 ---@field private location_ids table<hash, hash>|nil Instance IDs for the current spawn only.
----@field private _on_transition_requested_callback fun()
+---@field private _on_transition_requested_callback fun(point: TransitionPoint)
 local World = {}
 World.__index = World
 
@@ -89,6 +92,7 @@ function World:load_location(key)
     for_each_door(location, function(door)
         door.request_trainsition:subscribe(self._on_transition_requested_callback)
     end)
+    self.location_loaded:emit(location)
     return location
 end
 
@@ -97,6 +101,9 @@ function World:unload_location()
     for_each_door(self.location, function(door)
         door.request_trainsition:unsubscribe(self._on_transition_requested_callback)
     end)
+    for _, id in pairs(self.location_ids) do
+        Area:unregister(id)
+    end
     GORegistry:unregister(self.id, "location", self.location.id)
     go.delete(self.location.id, true)
     self.location = nil
@@ -105,7 +112,16 @@ function World:unload_location()
 end
 
 ---@private
-function World:_on_transition_requested()
+---@param point TransitionPoint
+function World:_on_transition_requested(point)
+    if not point then return end
+    local collection = point.collection .. "c"
+    for key, params in pairs(LOCATIONS) do
+        if params.collection == collection and key ~= self.location_key then
+            self:load_location(key)
+            return
+        end
+    end
 end
 
 ---@param id hash
@@ -114,10 +130,11 @@ function World:create(id)
     ---@type World
     local obj = setmetatable({}, self)
     obj.id = id
+    obj.location_loaded = Observer:create()
     obj.transition_registry = TransitionRegistry:create()
     obj.factory_url = msg.url(nil, id, "collectionfactory")
-    obj._on_transition_requested_callback = function()
-        obj:_on_transition_requested()
+    obj._on_transition_requested_callback = function(point)
+        obj:_on_transition_requested(point)
     end
     obj:load_location("outdoor")
     return obj
