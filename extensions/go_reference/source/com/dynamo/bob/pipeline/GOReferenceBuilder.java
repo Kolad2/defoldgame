@@ -43,6 +43,8 @@ public class GOReferenceBuilder extends Builder {
             throw new CompileExceptionError(input, 0, "GOReference requires collection and object_id strings.");
         String path = data.get("collection").getTextValue();
         String id = data.get("object_id").getTextValue();
+        // An unassigned prototype can receive both fields from a collection instance.
+        if (path.isEmpty() && id.isEmpty()) return data;
         if (!path.startsWith("/") || !path.endsWith(".collection") || path.contains("/../")
                 || path.indexOf('\0') >= 0 || path.contains("\\"))
             throw new CompileExceptionError(input, 0, "GOReference: select a .collection file.");
@@ -80,7 +82,7 @@ public class GOReferenceBuilder extends Builder {
         String id = data.get("object_id").getTextValue();
         var task = Task.newBuilder(this).setName(params.name()).addInput(input)
             .addOutput(input.changeExt(params.outExt()));
-        if (countMatches(task, path, id.substring(1)) != 1)
+        if (!path.isEmpty() && countMatches(task, path, id.substring(1)) != 1)
             throw new CompileExceptionError(input, 0, "GOReference: missing or ambiguous object " + id + " in " + path);
         return task.build();
     }

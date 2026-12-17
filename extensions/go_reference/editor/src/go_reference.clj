@@ -7,7 +7,6 @@
             [editor.defold-project :as project]
             [editor.fxui :as fxui]
             [editor.geom :as geom]
-            [editor.graph-util :as gu]
             [editor.properties :as properties]
             [editor.properties-view :as properties-view]
             [editor.resource :as resource]
@@ -95,15 +94,15 @@
     dialog))
 
 (defn- pick! [project node owner]
-  (let [source (g/node-value node :collection)
+  (let [source (g/node-value node :__collection)
         coll (project/get-resource-node project source)
         items (choices (g/node-value coll :node-outline) (g/node-value coll :go-inst-ids))
-        previous (g/node-value node :object-id)
-        dialog (picker owner (resource/proj-path source) items previous)]
+        previous (g/node-value node :__object_id)
+        dialog (picker owner source items previous)]
     (when-let [id (.orElse (.showAndWait dialog) nil)]
       (when (not= previous id)
         (g/transact (concat (g/operation-label "Select referenced game object")
-                            [(g/set-property node :object-id id)]))))))
+                            [(g/set-property node :__object_id id)]))))))
 
 (defmethod properties-view/make-control-view ::object-picker [property {:keys [project]} localization-state]
   (let [node (first (:node-ids property))
@@ -134,51 +133,91 @@
               ^Class (workspace/load-class! "com.dynamo.bob.pipeline.GOReferenceBuilder")
               "compileReference" (object-array [collection object_id]))})
 
-(defn- invalid-reference [collection object-id instance-ids]
+(defn- invalid-reference [path object-id instance-ids]
   (cond
-    (not (and collection (= "collection" (resource/type-ext collection)) (resource/exists? collection)))
-    "Select an existing .collection file."
+    (and (empty? path) (empty? object-id)) nil
+    (not (str/ends-with? path ".collection")) "Select an existing .collection file."
     (empty? instance-ids) "This collection has no game objects."
     (str/blank? object-id) "Select a game object."
     (not (and (str/starts-with? object-id "/") (contains? instance-ids (subs object-id 1))))
-    (str "Game object " object-id " does not exist in " (resource/proj-path collection) ".")))
+    (str "Game object " object-id " does not exist in " path ".")))
+
+(defn- target [basis node output input]
+  (some #(when (= input (.target-label %)) (.target-id %)) (g/outputs basis node output)))
+
+(defn- connect-embedded-overrides [{:keys [basis]} node]
+  ;; Defold collects instance properties from :ref-ddf. File components already
+  ;; feed this input. For an embedded reference, supply just its properties on
+  ;; the overridden GO, leaving the original prototype and its components intact.
+  (when (and (g/override? basis node) (empty? (g/outputs basis node :instance-ddf)))
+    (when-let [component (target basis node :_node-id :embedded-resource-id)]
+      (when-let [go (target basis component :ddf-message :embed-ddf)]
+        ;; The first explicit connection shadows *all* inherited inputs at this
+        ;; label. Retain the script and file-component properties on this instance.
+        (concat
+          (when (empty? (g/explicit-inputs basis go :ref-ddf))
+            (for [arc (g/inputs basis go :ref-ddf)]
+              (g/connect (.source-id arc) (.source-label arc) go :ref-ddf)))
+          [(g/connect component :id node :component-id)
+           (g/connect node :instance-ddf go :ref-ddf)])))))
+
+(defn- reset-reference [node _]
+  [(g/clear-property node :__collection)
+   (g/clear-property node :__object_id)])
+
+(defn- path->resource [path]
+  (workspace/resolve-workspace-resource (project/workspace (project/get-project)) path))
 
 (g/defnode GOReferenceNode
   (inherits resource-node/ResourceNode)
-  (input source-resource resource/Resource)
   (input instance-ids g/Any)
-  (property collection resource/Resource
-    (value (gu/passthrough source-resource))
+  (input component-id g/Str)
+  ;; Defold's property overrides use __<runtime key> and a GameObject.PropertyType.
+  ;; Store the collection as text so the reference never forces a collection load.
+  (property __collection g/Str (default "")
     (set (fn [ctx self old new]
-           (concat (project/resource-setter ctx self old new
-                     [:resource :source-resource] [:go-inst-ids :instance-ids])
-                   (when (and old (not= old new))
-                     [(g/set-property self :object-id "")]))))
-    (dynamic read-only? (g/fnk [_node-id] (g/override? (g/now) _node-id)))
-    (dynamic edit-type (g/constantly {:type resource/Resource :ext "collection"})))
-  (property object-id g/Str (default "")
+           (concat (connect-embedded-overrides ctx self)
+                   (project/resource-setter ctx self (not-empty old) (not-empty new)
+                     [:go-inst-ids :instance-ids])
+                   (when (and (not= old new) (properties/user-edit? self :__collection ctx))
+                     [(g/set-property self :__object_id "")]))))
+    (dynamic label (g/constantly "Collection"))
+    (dynamic go-prop-type (g/constantly :property-type-text))
+    (dynamic edit-type (g/constantly {:type resource/Resource :ext "collection"
+                                     :to-type path->resource :from-type resource/resource->proj-path
+                                     :clear-fn reset-reference})))
+  (property __object_id g/Str (default "")
+    (set (fn [ctx self _ _] (connect-embedded-overrides ctx self)))
     (dynamic label (g/constantly "Game Object"))
-    (dynamic read-only? (g/fnk [_node-id] (g/override? (g/now) _node-id)))
-    (dynamic edit-type (g/fnk [instance-ids] {:type ::object-picker :available (boolean (seq instance-ids))}))
-    (dynamic error (g/fnk [collection object-id instance-ids]
-                     (when-let [message (invalid-reference collection object-id instance-ids)]
+    (dynamic go-prop-type (g/constantly :property-type-text))
+    (dynamic edit-type (g/fnk [__collection instance-ids]
+                         {:type ::object-picker :clear-fn reset-reference
+                          :available (boolean (and (seq __collection) (seq instance-ids)))}))
+    (dynamic error (g/fnk [__collection __object_id instance-ids]
+                     (when-let [message (invalid-reference __collection __object_id instance-ids)]
                        (g/error-fatal message)))))
-  (display-order [:collection :object-id])
+  (display-order [:__collection :__object_id])
+  (output instance-ddf g/Any
+    (g/fnk [component-id _properties]
+      {:id component-id
+       :properties (into [] (comp (filter #(contains? (val %) :original-value))
+                                  (keep properties/property-entry->go-prop))
+                         (:properties _properties))}))
   (output scene g/Any (g/fnk [_node-id] {:node-id _node-id :aabb geom/empty-bounding-box :children []}))
   (output save-value g/Any :cached
-    (g/fnk [collection object-id]
-      {:collection (or (resource/resource->proj-path collection) "") :object_id object-id}))
+    (g/fnk [__collection __object_id]
+      {:collection __collection :object_id __object_id}))
   (output build-targets g/Any :cached
-    (g/fnk [_node-id resource collection object-id instance-ids save-value]
-      (if-let [message (invalid-reference collection object-id instance-ids)]
-        (g/error-fatal message {:node-id _node-id :label :object-id})
+    (g/fnk [_node-id resource __collection __object_id instance-ids save-value]
+      (if-let [message (invalid-reference __collection __object_id instance-ids)]
+        (g/error-fatal message {:node-id _node-id :label :__object_id})
         [(bt/with-content-hash
            {:node-id _node-id :resource (workspace/make-build-resource resource)
             :build-fn build-reference :user-data save-value})]))))
 
-(defn- load-reference [{:keys [resolve-resource-fn]} {:keys [node-id owner-resource source-value]}]
-  [(g/set-property node-id :collection (resolve-resource-fn owner-resource (:collection source-value)))
-   (g/set-property node-id :object-id (:object_id source-value))])
+(defn- load-reference [_ {:keys [node-id source-value]}]
+  [(g/set-property node-id :__collection (:collection source-value))
+   (g/set-property node-id :__object_id (:object_id source-value))])
 
 (fn [workspace]
   (g/transact
