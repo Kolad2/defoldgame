@@ -9,7 +9,7 @@ instances {
   prototype: "/objects/locations/bar/door/door.go"
   children: "door_area"
   component_properties {
-    id: "goreference"
+    id: "transition"
     properties {
       id: "collection"
       value: "/objects/locations/bar/location.collection"

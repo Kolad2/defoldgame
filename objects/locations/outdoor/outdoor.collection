@@ -26,6 +26,19 @@ instances {
   id: "objects/door"
   prototype: "/objects/locations/bar/door/door.go"
   children: "objects/door_area"
+  component_properties {
+    id: "transition"
+    properties {
+      id: "collection"
+      value: "/objects/locations/bar/location.collection"
+      type: PROPERTY_TYPE_TEXT
+    }
+    properties {
+      id: "object_id"
+      value: "/doors/door_1/door"
+      type: PROPERTY_TYPE_TEXT
+    }
+  }
 }
 instances {
   id: "objects/door_area"

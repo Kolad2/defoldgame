@@ -1,5 +1,5 @@
 components {
-  id: "area"
+  id: "goregistry"
   component: "/scripts/tools/goregestry/goregistry.script"
 }
 embedded_components {

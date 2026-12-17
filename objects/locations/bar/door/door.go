@@ -13,7 +13,7 @@ embedded_components {
   data: "{\"type\":\"Door\",\"display_in_tree\":true}"
 }
 embedded_components {
-  id: "goreference"
+  id: "transition"
   type: "goreference"
   data: "{\"collection\":\"\",\"object_id\":\"\"}"
 }
