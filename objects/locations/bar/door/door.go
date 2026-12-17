@@ -12,3 +12,8 @@ embedded_components {
   type: "gotype"
   data: "{\"type\":\"Door\",\"display_in_tree\":true}"
 }
+embedded_components {
+  id: "goreference"
+  type: "goreference"
+  data: "{\"collection\":\"\",\"object_id\":\"\"}"
+}

@@ -10,6 +10,19 @@ instances {
   id: "doors/door_1/door"
   prototype: "/objects/locations/bar/door/door.go"
   children: "doors/door_1/door_area"
+  component_properties {
+    id: "goreference"
+    properties {
+      id: "collection"
+      value: "/objects/locations/outdoor/outdoor.collection"
+      type: PROPERTY_TYPE_TEXT
+    }
+    properties {
+      id: "object_id"
+      value: "/objects/door"
+      type: PROPERTY_TYPE_TEXT
+    }
+  }
 }
 instances {
   id: "doors/door_1/door_area"

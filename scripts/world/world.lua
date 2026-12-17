@@ -9,6 +9,7 @@ local TransitionRegistry = require("scripts.world.trainsition_registry")
 ---@field location Location|nil
 ---@field transition_registry TransitionRegistry
 ---@field location_key string|nil
+---@field private location_ids table<hash, hash>|nil Instance IDs for the current spawn only.
 local World = {}
 World.__index = World
 
@@ -34,6 +35,18 @@ function World:find_path(from, to)
     return self.location:find_path(from, to)
 end
 
+--- Resolve a GOReference only against the currently loaded location.
+---@param reference url|string Component URL on an existing game object.
+---@return hash|nil
+function World:resolve_reference(reference)
+    if not self.location_ids then return nil end
+    local path = go.get(reference, "collection")
+    if LOCATIONS[self.location_key].collection ~= path .. "c" then return nil end
+    local id = self.location_ids[hash(go.get(reference, "object_id"))]
+    if id and go.exists(id) then return id end
+    return nil
+end
+
 ---@param key string Key in LOCATIONS.
 ---@return Location
 function World:load_location(key)
@@ -55,6 +68,8 @@ function World:load_location(key)
     go.set_parent(location.id, id, true)
     GORegistry:register(id, "location", location.id)
     self.location = location
+    self.location_key = key
+    self.location_ids = ids
     return location
 end
 
@@ -63,10 +78,11 @@ function World:unload_location()
     GORegistry:unregister(self.id, "location", self.location.id)
     go.delete(self.location.id, true)
     self.location = nil
+    self.location_key = nil
+    self.location_ids = nil
 end
 
 ---@param id hash
----@param location_key string|nil Defaults to "bar".
 ---@return World
 function World:create(id)
     ---@type World
