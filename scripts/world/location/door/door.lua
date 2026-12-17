@@ -9,6 +9,7 @@ local TransitionPoint = require("scripts.world.location.door.trainsition_point")
 ---@field area Area
 ---@field transition_point TransitionPoint
 ---@field clicked Observer
+---@field request_trainsition Observer
 local Door = {}
 Door.__index = Door
 
@@ -25,6 +26,7 @@ function Door:create(id)
     obj.area = Area:create(GORegistry:get(id, "doorway_area"))
     obj.area.parent = obj
     obj.clicked = Observer:create()
+    obj.request_trainsition = Observer:create()
     return obj
 end
 

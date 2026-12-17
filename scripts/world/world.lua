@@ -10,6 +10,7 @@ local TransitionRegistry = require("scripts.world.trainsition_registry")
 ---@field transition_registry TransitionRegistry
 ---@field location_key string|nil
 ---@field private location_ids table<hash, hash>|nil Instance IDs for the current spawn only.
+---@field private _on_transition_requested_callback fun()
 local World = {}
 World.__index = World
 
@@ -47,6 +48,21 @@ function World:resolve_reference(reference)
     return nil
 end
 
+---@param location Location
+---@param visit fun(door: Door)
+local function for_each_door(location, visit)
+    for _, door in pairs(location.doors) do
+        visit(door)
+    end
+    for _, object in pairs(location.objects) do
+        if object.doors then
+            for _, door in pairs(object.doors) do
+                visit(door)
+            end
+        end
+    end
+end
+
 ---@param key string Key in LOCATIONS.
 ---@return Location
 function World:load_location(key)
@@ -70,16 +86,26 @@ function World:load_location(key)
     self.location = location
     self.location_key = key
     self.location_ids = ids
+    for_each_door(location, function(door)
+        door.request_trainsition:subscribe(self._on_transition_requested_callback)
+    end)
     return location
 end
 
 function World:unload_location()
     if not self.location then return end
+    for_each_door(self.location, function(door)
+        door.request_trainsition:unsubscribe(self._on_transition_requested_callback)
+    end)
     GORegistry:unregister(self.id, "location", self.location.id)
     go.delete(self.location.id, true)
     self.location = nil
     self.location_key = nil
     self.location_ids = nil
+end
+
+---@private
+function World:_on_transition_requested()
 end
 
 ---@param id hash
@@ -90,6 +116,9 @@ function World:create(id)
     obj.id = id
     obj.transition_registry = TransitionRegistry:create()
     obj.factory_url = msg.url(nil, id, "collectionfactory")
+    obj._on_transition_requested_callback = function()
+        obj:_on_transition_requested()
+    end
     obj:load_location("outdoor")
     return obj
 end
