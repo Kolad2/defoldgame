@@ -1,5 +1,6 @@
 (ns editor.go-reference
   (:require [clojure.data.json :as json]
+            [clojure.java.io :as io]
             [clojure.set :as set]
             [clojure.string :as str]
             [dynamo.graph :as g]
@@ -11,10 +12,11 @@
             [editor.properties-view :as properties-view]
             [editor.resource :as resource]
             [editor.resource-node :as resource-node]
+            [editor.ui :as ui]
             [editor.workspace :as workspace])
   (:import [javafx.beans.value ChangeListener]
            [javafx.event EventHandler]
-           [javafx.scene.control ButtonType Dialog TextField TreeItem TreeView]
+           [javafx.scene.control ButtonType Dialog Label TextField TreeItem TreeView]
            [javafx.scene.input MouseButton]
            [javafx.scene.layout VBox Priority]
            [javafx.util Callback]))
@@ -68,15 +70,19 @@
                          (.select selection (int row))
                          (.scrollTo tree row)))))]
     (when owner (.initOwner dialog owner))
+    (ui/apply-css! pane)
+    (when-let [css (io/resource "dialogs.css")]
+      (.add (.getStylesheets pane) (str css)))
     (.setTitle dialog "Select Game Object")
-    (.setHeaderText dialog path)
     (.setResizable dialog true)
     (.setPrefSize content 560.0 440.0)
     (VBox/setVgrow tree Priority/ALWAYS)
-    (.addAll (.getChildren content) [search tree])
+    (.addAll (.getChildren content) [(Label. path) search tree])
     (.setContent pane content)
     (.addAll (.getButtonTypes pane) [ButtonType/OK ButtonType/CANCEL])
     (let [ok (.lookupButton pane ButtonType/OK)]
+      (.add (.getStyleClass ok) "button-primary")
+      (.add (.getStyleClass (.lookupButton pane ButtonType/CANCEL)) "button-secondary")
       (.setDisable ok true)
       (.addListener (.selectedItemProperty selection)
         (reify ChangeListener (changed [_ _ _ _] (.setDisable ok (nil? (current-id))))))
